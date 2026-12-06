@@ -1,7 +1,7 @@
 "use strict";
 /* Pickle It: the jar page (docs/design/jar-page.html JP1-JP19, spec v1-scope 4.21): one page behind the Vehicles, Home, Health and Finance tabs.
    The boxes and rows are the Pantry's own (pantry.js boxEl / pantryRow, filtered to one jar by JarPage.boxesFor); the Things list opens the Assets thing page;
-   Vehicles also gets Fill-Ups and History and the Shops card. The rules are in jar-page.js (tested in tests/r2-check.mjs). Nothing here is stored except the shop list
+   the Vehicles tab's own page (app.js renderLog) reuses drawJarBoxes and renderJarThings for its Tasks and Vehicles cards, and holds the Shops card. The rules are in jar-page.js (tested in tests/r2-check.mjs). Nothing here is stored except the shop list
    (settings.shops, saved as you go through shopChange in app.js); the shown row counts and the Shops card state are in memory and start fresh each time the page opens.
    Loaded after setup-screen.js and before app.js, which calls resetJarPage() and renderJar() and defines $, el, btn, commit, shopChange. */
 
@@ -29,28 +29,40 @@ function jarThingRow(t) {
   a.addEventListener("click", (ev) => { ev.preventDefault(); openJarThing(t.id); });
   return a;
 }
-function renderJarThings(model) {
-  const box = $("jarThings"), tl = JarPage.thingsFor(model, jp.jar, jp.thingsLimit), at = document.activeElement;
+const redrawJarPage = () => ($("screen-log").hidden ? renderJar() : renderLog()); // the Vehicles page (app.js renderLog) draws the same boxes and Things list
+// card: the Things list sits in the Vehicles card on the Vehicles page (its title row has the heading and count); returns the number of things.
+function renderJarThings(model, box = $("jarThings"), card = false) {
+  const tl = JarPage.thingsFor(model, jp.jar, jp.thingsLimit), at = document.activeElement, noun = jp.jar === "vehicles" ? "vehicles" : "things"; // the Vehicle Jar page says vehicles (N-4)
   const keep = box.contains(at) ? at.dataset.row || at.dataset.fk : null;
-  const h = el("h2", null, `Things · ${tl.total}`); h.id = "jarThingsH";
   const list = el("div", "list"); for (const t of tl.shown) list.append(jarThingRow(t));
-  box.replaceChildren(h, list);
+  if (card) box.replaceChildren(list);
+  else { const h = el("h2", null, `Things · ${tl.total}`); h.id = "jarThingsH"; box.replaceChildren(h, list); }
   if (tl.footer) {
     const f = tl.footer, c = el("div", "cap"), b = btn("btn2 small", `Show ${f.more} More`, () => {
-      const before = jp.thingsLimit; jp.thingsLimit += f.more; renderJar();
-      liveSay(`Showing ${Math.min(jp.thingsLimit, f.of)} of ${f.of} things.`);
-      const rows = $("jarThings").querySelectorAll("[data-row]"); (rows[before] || rows[rows.length - 1])?.focus();
+      const before = jp.thingsLimit; jp.thingsLimit += f.more; redrawJarPage();
+      liveSay(`Showing ${Math.min(jp.thingsLimit, f.of)} of ${f.of} ${noun}.`);
+      const rows = box.querySelectorAll("[data-row]"); (rows[before] || rows[rows.length - 1])?.focus();
     });
-    b.dataset.fk = "thmore"; b.append(vh(" things")); c.append(el("p", "hint", `Showing ${f.shown} of ${f.of} things.`), b); box.append(c);
+    b.dataset.fk = "thmore"; b.append(vh(" " + noun)); c.append(el("p", "hint", `Showing ${f.shown} of ${f.of} ${noun}.`), b); box.append(c);
   }
   if (keep) [...box.querySelectorAll("[data-row],[data-fk]")].find((e) => (e.dataset.row || e.dataset.fk) === keep)?.focus({ preventScroll: true });
+  return tl.total;
 }
 function jarMore(id, f) { // "Show N More" on a box: the next rows appear in place, focus goes to the first new one
-  const before = jp.limits[id] || JarPage.FIRST; jp.limits[id] = before + f.more; renderJar();
+  const before = jp.limits[id] || JarPage.FIRST; jp.limits[id] = before + f.more; redrawJarPage();
   liveSay(`Showing ${Math.min(jp.limits[id], f.of)} of ${f.of} tasks.`);
-  const rows = $("jarBoxes").querySelector(`details[data-box="${id}"]`).querySelectorAll(".drb"); (rows[before] || rows[rows.length - 1])?.focus();
+  const rows = rowsRoot().querySelector(`details[data-box="${id}"]`).querySelectorAll(".drb"); (rows[before] || rows[rows.length - 1])?.focus();
 }
 
+// The four due boxes of one jar into root (the jar page's #jarBoxes, or the Vehicles page's Tasks card): the Pantry's own boxes. ns keeps the two pages' element ids apart.
+function drawJarBoxes(root, page, ns, jar, now) {
+  const opts = { ns, onMore: jarMore, quiet: JarPage.wittyShown(page), quietLine: JarPage.wittyLine(jar, now, CANNING_LINES) };
+  redrawKeeping(root, () => {
+    const boxes = el("div", "boxes");
+    for (const [id, title, open] of BOX_DEFS) boxes.append(boxEl(id, title, open, page.boxes[id], { attn: page.attn }, { ...opts, limit: jp.limits[id] || JarPage.FIRST }));
+    root.append(boxes);
+  });
+}
 function renderJar() {
   if ($("screen-jar").hidden || !jp.jar) return;
   const jar = jp.jar;
@@ -64,14 +76,8 @@ function renderJar() {
   const data = { things: S.things, logs: S.logs, readings: S.readings, fillups: S.fillups, hiddenJars: S.hiddenJars }, now = today();
   const page = JarPage.boxesFor(Due.pantryTasks(data, now), jar);
   $("jarSub").textContent = JarPage.attnText(page.attn);
-  const opts = { ns: "j", onMore: jarMore, quiet: JarPage.wittyShown(page), quietLine: JarPage.wittyLine(jar, now, CANNING_LINES) };
-  redrawKeeping($("jarBoxes"), () => {
-    const boxes = el("div", "boxes");
-    for (const [id, title, open] of BOX_DEFS) boxes.append(boxEl(id, title, open, page.boxes[id], { attn: page.attn }, { ...opts, limit: jp.limits[id] || JarPage.FIRST }));
-    $("jarBoxes").append(boxes);
-  });
+  drawJarBoxes($("jarBoxes"), page, "j", jar, now);
   renderJarThings(Assets.buildModel(data, now));
-  $("jarBack").hidden = jar !== "vehicles"; // Vehicles: this page is opened from Fill-Ups and History, and Back returns there
   $("jarAdd").replaceChildren(ico("plus"), JarPage.ADD_LABEL[jar]);
 }
 
@@ -86,8 +92,8 @@ function renderShops(o = {}) {
   const keep = o.focus || (box.contains(at) ? at.dataset.fk : null), list = shopsList(), n = list.length;
   const head = el("div", "shh"), h2 = el("h2", "shT"); h2.id = "jarShopsT";
   const cnt = el("span", "cnt", String(n)); cnt.setAttribute("aria-label", `${n} ${n === 1 ? "shop" : "shops"}`);
-  const tg = el("span", "tg"); tg.append(el("span", null, "Shops"), cnt); h2.append(tg); head.append(h2);
-  box.hidden = !u.open; $("logShopsBtn").setAttribute("aria-expanded", String(u.open));
+  const tg = el("button", "tg"); tg.type = "button"; tg.dataset.fk = "tg"; tg.setAttribute("aria-expanded", String(u.open)); tg.setAttribute("aria-controls", "jarShopsBody");
+  tg.addEventListener("click", toggleShops); tg.append(el("span", null, "Shops"), cnt, ico("chevd", "ic chev")); h2.append(tg); head.append(h2);
   if (u.open) {
     const ed = btn("btn2 small ed" + (u.edit ? " pri2" : ""), u.edit ? "Save" : "Edit", u.edit ? saveShops : startShopEdit);
     ed.dataset.fk = "ed"; ed.setAttribute("aria-label", u.edit ? "Save Shops" : "Edit Shops"); head.append(ed);
@@ -133,7 +139,7 @@ function clearShopErr(inp) {
 function toggleShops() { // opening or closing is not saved; closing while editing ends edit mode (nothing is lost: every change was already saved)
   const u = jp.shops; u.open = !u.open;
   if (!u.open) Object.assign(u, { edit: false, err: "", rowErr: {}, status: "", fail: "", typed: null }); // a name typed in the Add row stays there (QA R2 finding 8a)
-  renderShops({ force: true });
+  renderShops({ force: true, focus: "tg" }); // the title row is the toggle: focus stays on it
 }
 function startShopEdit() {
   const u = jp.shops, list = shopsList();
@@ -179,6 +185,5 @@ async function saveShops() { // writes nothing itself: only leaves edit mode (a 
 }
 
 document.addEventListener("DOMContentLoaded", function jarEvents() {
-  $("logShopsBtn").addEventListener("click", toggleShops);
   $("jarAdd").addEventListener("click", (ev) => openSetup({ jar: jp.jar, opener: ev.currentTarget })); // setup returns focus to this button
 });

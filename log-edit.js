@@ -50,7 +50,7 @@ function followRefusal(later, draft) {
     openLogEdit(later.id, { held: true });
   } else if (later.store === "fillups" && later.kind === "fill-up") {
     held.fillId = later.id;
-    goTo("#log", () => { holdBack(); selectVehicle(draft.thingId); renderLog(); held.gone = !S.fillups.some((f) => f.id === later.id); heldRefresh(); const r = [...document.querySelectorAll(`#list [data-id="${later.id}"] .del`)].find((x) => x.textContent === "Delete"); (r || $("heldBack").querySelector("button"))?.focus(); if (r) r.scrollIntoView({ block: "center", behavior: smooth() }); });
+    goTo("#log", () => { holdBack(); selectVehicle(draft.thingId); openCard("rec"); renderLog(); held.gone = !S.fillups.some((f) => f.id === later.id); heldRefresh(); const r = [...document.querySelectorAll(`#list [data-id="${later.id}"] .del`)].find((x) => x.textContent === "Delete"); (r || $("heldBack").querySelector("button"))?.focus(); if (r) r.scrollIntoView({ block: "center", behavior: smooth() }); });
   } else { // a readings row, an odometer-only fill-up (a "reading" to the person) or a meter change: the thing's Readings section
     held.rowKey = (later.store === "fillups" ? "f:" : "r:") + later.id;
     pref.set("settingsTab", "assets");
@@ -108,7 +108,7 @@ const leIds = ["leTask", "leName", "leDate", "leRead", "leShop", "leNotes"];
 const leStatus = () => document.querySelector('input[name="leStatusRadio"]:checked')?.value || "done";
 const leVals = () => JSON.stringify([$("leTask").value, $("leName").value, leStatus(), $("leDate").value, $("leRead").value, $("leShop").value, $("leNotes").value]);
 const leDirty = () => leVals() !== le.init;
-function leFocus(id) { (document.querySelector(`#svcList [data-log-id="${id}"]`) || $("svcH"))?.focus(); }
+function leFocus(id) { openCard("svc"); (document.querySelector(`#svcList [data-log-id="${id}"]`) || $("svcH").parentElement)?.focus(); }
 
 function openLogEdit(id, { opener = null, held: fromLink = false } = {}) {
   if (le.open || le.unwind) return; // unwind: the last page's history entry is still being dropped

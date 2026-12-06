@@ -29,10 +29,19 @@
     return { shown, footer: left > 0 ? { shown: shown.length, of: list.length, more: Math.min(STEP, left) } : null };
   }
 
+  // The vehicle order (spec v0.1.1-vehicle-jar-page AC 26b): active first, then inactive; in each group most recently added first (createdAt), then name A to Z, then id.
+  const lc = (x) => String(x ?? "").toLowerCase(), cmpS = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  const vehicleOrder = (items) => [...items].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || cmpS(String(b.createdAt || ""), String(a.createdAt || "")) || cmpS(lc(a.name), lc(b.name)) || cmpS(a.id, b.id));
+  const MPG_FIRST = 5; // Lifetime MPG shows 5 vehicles, then one Show All button (AC 26e)
+  const mpgCap = (list, all) => { const shown = all || list.length <= MPG_FIRST ? list : list.slice(0, MPG_FIRST); return { shown, total: list.length, showAll: shown.length < list.length }; };
+  // The Tasks card's count (AC 24): Overdue + Due This Week + Due This Month, not Due Later.
+  const tasksCount = (boxes) => boxes.overdue.length + boxes["due-this-week"].length + boxes["due-this-month"].length;
+
   // The Things list: this jar's things in Next Due order, active things first and inactive last (QA R2 ruling; their hidden tasks would otherwise rank them by a date the row doesn't show), capped. model = Assets.buildModel(...).
+  // The Vehicles jar uses the vehicle order above instead.
   function thingsFor(model, jar, limit = FIRST) {
     const res = A.run(model, { ...A.defaultState(), jars: [jar], sort: "due", limit: Infinity });
-    const items = [...res.items.filter((t) => t.active), ...res.items.filter((t) => !t.active)], shown = items.slice(0, limit), left = items.length - shown.length;
+    const items = jar === "vehicles" ? vehicleOrder(res.items) : [...res.items.filter((t) => t.active), ...res.items.filter((t) => !t.active)], shown = items.slice(0, limit), left = items.length - shown.length;
     return { total: items.length, shown, footer: left > 0 ? { shown: shown.length, of: items.length, more: Math.min(STEP, left) } : null };
   }
   // The row's second line (4.21 AC 5): "3 tasks" / "1 task" / "No tasks"; "Inactive · 3 tasks" with no due text for an inactive thing; otherwise the soonest task or "all paused".
@@ -52,6 +61,6 @@
     return { name, error: null, cut };
   }
 
-  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck };
+  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck };
   if (req) module.exports = api; else root.JarPage = api;
 })(typeof self !== "undefined" ? self : this);

@@ -445,12 +445,9 @@ const finishWipe = (store, dataIsEmpty) => {
   if (dataIsEmpty) { wipePrefs(store); return "finished"; }
   store.removeItem(WIPE_KEY); return "abandoned";
 };
-// A hidden jar's address opens the Pantry instead (QA S1 ruling). "vehicles-jar" is the Vehicles jar page. "vehicles" and "log" are the Fill-Ups and History page, which stays
+// A hidden jar's address opens the Pantry instead (QA S1 ruling). "vehicles" and "log" are the Vehicle Jar page (the Vehicles tab), which stays
 // reachable with the jar hidden (owner, 2026-11-14, QA M-4: Enter Fill-Up must keep working).
-const routeAround = (screen, hidden) => {
-  const jar = screen === "vehicles-jar" ? "vehicles" : screen;
-  return screen !== "vehicles" && JAR_NAMES.includes(jar) && hidden.includes(jar) ? "pantry" : screen;
-};
+const routeAround = (screen, hidden) => (screen !== "vehicles" && JAR_NAMES.includes(screen) && hidden.includes(screen) ? "pantry" : screen);
 // Closes this tab's connection and deletes the whole database by its exact name. Resolves only on success; onBlocked runs while another tab holds it open.
 function deleteDB(onBlocked) {
   return new Promise((res, rej) => {
@@ -565,31 +562,6 @@ function latestOdo(thingId) {
   const best = es.reduce((a, e) => (!a || e.v > a.v ? e : a), null);
   return best ? { odometer: best.v, date: best.date } : null;
 }
-// Until a service is logged, assume it was done at the last regular interval (e.g. oil every 5,000: last at 85,000).
-const scheduledDue = (it, odo) => Math.max(it.every, Math.ceil(odo / it.every) * it.every);
-function lastLogged(thingId, taskId) {
-  let best = null;
-  for (const s of S.logs) {
-    if (s.thingId !== thingId || s.taskId !== taskId || s.odometer == null) continue;
-    if (!best || s.odometer > best.odometer || (s.odometer === best.odometer && cmp(String(s.createdAt), String(best.createdAt)) > 0)) best = s;
-  }
-  return best;
-}
-function maintStatus(thingId) {
-  const v = thingById(thingId), cur = latestOdo(thingId);
-  if (!v || !v.tasks.some((t) => t.miles) || !cur) return null;
-  // Miles tasks only for now: each row carries every/remind flat, which is what the screens read.
-  const rows = v.tasks.filter((t) => t.miles).map((t) => {
-    const it = { id: t.id, name: t.name, every: t.miles.every, remind: t.miles.remind };
-    const logged = lastLogged(thingId, it.id);
-    const due = logged ? logged.odometer + Due.shiftOf(logged, readingsFor(thingId), "miles") + it.every : scheduledDue(it, cur.odometer);
-    const assumedLast = logged || due - it.every <= 0 ? null : due - it.every;
-    const left = due - cur.odometer;
-    return { ...it, logged, assumedLast, due, left, soon: left <= it.remind };
-  }).sort((a, b) => a.left - b.left);
-  return { thingId, name: v.name, odo: cur.odometer, asOf: cur.date, rows, soon: rows.filter((r) => r.soon) };
-}
-const dueSoonAll = () => S.things.filter((v) => v.active).map((v) => maintStatus(v.id)).filter((s) => s && s.soon.length);
 
 // ---------- CSV export ----------
 // One file with everything: things in all four jars and their tasks, shops, fill-ups, logs and readings.
@@ -1070,11 +1042,3 @@ async function applyImport(plan) {
   await save(changes);
 }
 
-// ---------- Pantry boxes (data-model 3.3 and 3.7; the math lives in due.js, loaded after this file) ----------
-// Whole calendar days from one local date (YYYY-MM-DD) to another. UTC math, so daylight saving never shifts it.
-function daysBetween(from, to) { return Due.daysBetween(from, to); }
-const PANTRY_BOXES = ["overdue", "due-this-week", "due-this-month", "due-later"];
-// Which box a task sits in. days = days from today to its due date, or the estimated date for a meter task (null when it has none).
-// left = meter units left (negative when past due), remind = the meter's remind amount, timeDays = the time rule's days when the
-// task has both a meter and a time rule. The most urgent rule wins (data-model 3.4).
-function pantryBox(args) { return Due.boxOf(args); }

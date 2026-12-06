@@ -73,6 +73,7 @@
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 9l1-5h14l1 5"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L10 21a2.1 2.1 0 0 1-3-3z"/><path d="M14.5 6.5a4 4 0 0 1 5-3l-2.5 2.5 1 2 2 1 2.5-2.5"/></symbol>
 <symbol id="i-jar" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="3" rx="1"/><path d="M6 7h12v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M9 13h6"/></symbol></svg>
 
 <main class="wrap">
@@ -102,7 +103,6 @@
   <section class="screen" id="screen-jar" aria-labelledby="jpTitle" hidden>
     <header class="phead" id="jarHead">
       <div>
-        <a class="back" id="jarBack" href="#vehicles" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Fill-Ups and History</a>
         <p class="eyebrow">PICKLE IT</p>
         <h1 id="jpTitle" tabindex="-1"></h1>
         <p class="sub" id="jarSub"></p>
@@ -122,7 +122,7 @@
     <header class="phead" id="logHead">
       <div>
         <p class="eyebrow">PICKLE IT</p>
-        <h1 id="logTitle" tabindex="-1">Fill-Ups and History</h1>
+        <h1 id="logTitle" tabindex="-1">Vehicle Jar</h1>
         <p class="sub" id="logSub"></p>
       </div>
     </header>
@@ -137,19 +137,11 @@
       <div class="nudge-acts"><button class="mbtn" type="button" id="nudgeExport">Export backup</button><button class="mbtn quiet" type="button" id="nudgeLater">Remind me later</button></div>
     </div>
 
-    <div class="two">
-      <button class="btn2 add" id="logAddVehicle" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add a Vehicle</button>
-      <button class="btn2 add" id="logShopsBtn" type="button" aria-expanded="false" aria-controls="jarShops"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shop"/></svg>Shops</button>
-    </div>
-    <section class="card" id="jarShops" aria-labelledby="jarShopsT" hidden></section>
 
-    <div class="card pempty" id="noVehicles" role="note" hidden>
-      <svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-jar"/></svg>
-      <p class="lead">No vehicles on the shelf.</p>
-      <p class="hint">Add a vehicle to start tracking fuel and service.</p>
+    <div class="two" id="logTop">
+      <button class="btn2 add" id="topFill" type="button" aria-expanded="false" aria-controls="entry"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fuel"/></svg>Fill-Up</button>
+      <button class="btn2 add" id="topMaint" type="button" aria-expanded="false" aria-controls="entry"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wrench"/></svg>Maintenance</button>
     </div>
-
-    <div class="status" id="status" role="status" aria-live="polite" tabindex="-1"></div>
 
       <div id="entry" class="entry" hidden>
         <div class="tabs" role="tablist" aria-label="What to log">
@@ -203,26 +195,42 @@
         </div>
       </div>
 
-      <div id="logMain" class="stack">
-        <section class="stack" aria-labelledby="mpgH">
-          <h2 id="mpgH">Lifetime MPG</h2>
-          <ul class="list" id="allVeh"></ul>
-        </section>
+    <div class="status" id="status" role="status" aria-live="polite" tabindex="-1"></div>
 
-        <section class="stack" aria-labelledby="svcH">
-          <h2 id="svcH" tabindex="-1">Service History</h2>
+    <div class="cards" id="logCards">
+      <div class="card pempty" id="noVehicles" role="note" hidden>
+        <svg class="ic big" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-jar"/></svg>
+        <p class="lead">No vehicles on the shelf.</p>
+        <p class="hint">Add a vehicle to start tracking fuel and service.</p>
+        <button class="save" id="noVehiclesSet" type="button">Set Up Vehicles</button>
+      </div>
+      <div class="cards" id="logMain">
+        <details class="box" id="cd-tasks" data-card="tasks">
+          <summary><h2 id="tasksH">Tasks</h2><span class="cnt" id="tasksCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <div class="cb" id="logBoxes"></div>
+        </details>
+        <details class="box" id="cd-mpg" data-card="mpg">
+          <summary><h2 id="mpgH">Lifetime MPG</h2><span class="cnt" id="mpgCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <ul class="list" id="allVeh"></ul>
+        </details>
+        <details class="box" id="cd-svc" data-card="svc">
+          <summary><h2 id="svcH">Service History</h2><span class="cnt" id="svcCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
           <div class="status" id="svcMsg" role="status"></div>
           <div class="list" id="svcList"></div>
-        </section>
-
-        <section class="stack" aria-labelledby="recH">
-          <h2 id="recH" tabindex="-1">Recent Fill-Ups</h2>
+        </details>
+        <details class="box" id="cd-rec" data-card="rec">
+          <summary><h2 id="recH">Recent Fill-Ups</h2><span class="cnt" id="recCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
           <div class="list" id="list"></div>
-        </section>
-
-        <a class="arow" id="logJarCard" href="#vehicles-jar"><span class="av"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-car"/></svg></span><span class="nm">Open the Vehicles Jar</span><span class="ch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevr"/></svg></span><span class="mt" id="logJarMt"></span></a>
+        </details>
+        <details class="box" id="cd-veh" data-card="veh">
+          <summary><h2 id="vehH">Vehicles</h2><span class="cnt" id="vehCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <div class="list" id="logThings"></div>
+        </details>
+        <button class="btn2 add" id="logAddVehicle" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add a Vehicle</button>
       </div>
-    </section>
+      <section class="box sc" id="jarShops" aria-labelledby="jarShopsT"></section>
+    </div>
+  </section>
 
   <!-- ================= SETTINGS ================= -->
   <section class="screen" id="screen-settings" aria-labelledby="setTitle" hidden>
