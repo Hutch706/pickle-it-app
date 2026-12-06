@@ -143,8 +143,8 @@ function showToast(msg, undo = null, sticky = false) {
 }
 // "Not built yet" notes must not replace a pending Undo: with an Undo showing they are only announced.
 function softNote(msg) { const box = document.getElementById("ptoast"); if (undoSet && box && !box.hidden) liveSay(msg); else showToast(msg); }
-// The rows on screen: the Pantry's boxes, or the jar page's boxes (jar-screen.js) when that page is showing. Only one of the two is ever visible.
-const rowsRoot = () => ($("screen-jar").hidden ? $("pantryBody") : $("jarBoxes"));
+// The rows on screen: the Pantry's boxes, or the boxes of the jar page or the Vehicles page (jar-screen.js, the Tasks card) when one is showing. Only one is ever visible.
+const rowsRoot = () => (!$("screen-jar").hidden ? $("jarBoxes") : !$("screen-log").hidden ? $("logBoxes") : $("pantryBody"));
 const pfk = (k) => (k ? [...rowsRoot().querySelectorAll("[data-fk]")].find((e) => e.dataset.fk === k) || null : null);
 function focusPantryRow(fk) { (pfk(fk) || rowsRoot().querySelector("summary"))?.focus(); }
 
@@ -437,7 +437,7 @@ function boxEl(id, title, defOpen, list, ctx, o = {}) {
     const more = el("div", "more"); more.append(el("p", null, `Showing ${limit} of ${list.length}`));
     const links = el("div", "jlinks"), rest = {};
     for (const k of list.slice(limit)) rest[k.jar] = (rest[k.jar] || 0) + 1;
-    for (const [j, name] of JARS) if (rest[j]) { const a = el("a", null, `${name} (${rest[j]})`); a.href = "#" + (j === "vehicles" ? "vehicles-jar" : j); a.dataset.fk = "jl:" + id + ":" + j; links.append(a); }
+    for (const [j, name] of JARS) if (rest[j]) { const a = el("a", null, `${name} (${rest[j]})`); a.href = "#" + j; a.dataset.fk = "jl:" + id + ":" + j; links.append(a); }
     more.append(links); d.append(more);
   }
   return d;

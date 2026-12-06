@@ -41,10 +41,12 @@ function armedButton(label, armedLabel, action, o = {}) {
   const b = btn("del", label), nm = o.name ? " " + o.name : "", rowSel = ":scope > .fu, :scope > .item";
   const setName = (t) => { if (o.name) b.setAttribute("aria-label", t + nm); };
   let armed = false, timer; setName(label);
+  const disarm = () => { clearTimeout(timer); armed = false; b.textContent = label; b.classList.remove("armed"); setName(label); };
+  b.addEventListener("disarm", disarm); // a card collapsing disarms its Delete buttons
   b.addEventListener("click", async () => {
     if (!armed) {
       armed = true; b.textContent = armedLabel; b.classList.add("armed"); setName(armedLabel); liveSay(armedLabel + ".");
-      timer = setTimeout(() => { armed = false; b.textContent = label; b.classList.remove("armed"); setName(label); }, 4000); return;
+      timer = setTimeout(disarm, 4000); return;
     }
     clearTimeout(timer); b.disabled = true;
     const row = b.closest(".fu, .item"), box = row && row.parentNode, at = box ? [...box.querySelectorAll(rowSel)].indexOf(row) : -1;
@@ -52,7 +54,7 @@ function armedButton(label, armedLabel, action, o = {}) {
       await action();
       if (o.said) liveSay(o.said);
       const rows = box ? [...box.querySelectorAll(rowSel)] : [];
-      (rows[Math.min(at, rows.length - 1)]?.querySelector(".del") || (o.heading && $(o.heading)))?.focus(); // the row that took its place, else the last one
+      (rows[Math.min(at, rows.length - 1)]?.querySelector(".del") || (o.heading && (openCard($(o.heading).closest("details").dataset.card), $(o.heading).parentElement)))?.focus(); // the row that took its place, else the last one
     } catch (e) { setStatus(saveErrorText(e), "err"); b.disabled = false; }
   });
   return b;
@@ -135,11 +137,11 @@ function route() {
   const closedDlg = closeRouteDialogs();
   let s = location.hash.replace(/^#/, "");
   if (s === "backup") s = "settings"; // old links and bookmarks
-  const jarView = s === "vehicles-jar"; // the Vehicles jar page, opened from the last card on the Vehicles page (Fill-Ups and History)
-  const asked = jarView ? "vehicles-jar" : s, open = routeAround(asked, S.hiddenJars);
-  if (open !== asked) { s = open; history.replaceState(null, "", "#pantry"); } // a hidden jar's address opens the Pantry
-  const jar = open !== asked ? null : jarView ? "vehicles" : JAR_NAMES.includes(s) && s !== "vehicles" ? s : null;
-  if (jar) s = "jar"; // the jar page (spec 4.21); the Vehicles tab itself is the Fill-Ups and History page (v0.1.1 #9)
+  if (s === "vehicles-jar") { s = "vehicles"; history.replaceState(null, "", "#vehicles"); } // the old separate jar page is gone: its address opens the Vehicles page
+  const open = routeAround(s, S.hiddenJars);
+  if (open !== s) { s = open; history.replaceState(null, "", "#pantry"); } // a hidden jar's address opens the Pantry
+  const jar = JAR_NAMES.includes(s) && s !== "vehicles" ? s : null;
+  if (jar) s = "jar"; // the jar page (spec 4.21) for Home, Health and Finance; the Vehicles tab is its own page (v0.1.1 #15)
   else if (s === "vehicles") s = "log";
   else if (!SCREENS.includes(s) || s === "jar") s = "pantry";
   const arrived = s !== curScreen || jar !== curJar; // a different screen or jar: the jar page starts fresh and its heading takes focus
@@ -220,32 +222,57 @@ for (const sel of entrySels) sel.addEventListener("change", () => {
   fillMaintItems(); prefillMaintOdo();
 });
 
-// ---------- The Vehicles page: Fill-Ups and History (v0.1.1 #8 to #10; docs/design/vehicles-fillups-page.html) ----------
-// Lifetime MPG per active vehicle, Service History, Recent Fill-Ups (inactive vehicles too), then a card that opens the Vehicles jar. The first 10 rows show; Show N More adds up to 100.
+// ---------- The Vehicles page: the Vehicle Jar (v0.1.1 #15; docs/design/vehicle-jar-page.html) ----------
+// Top buttons, then the cards: Tasks (the four due boxes), Lifetime MPG (every vehicle), Service History, Recent Fill-Ups (inactive vehicles too), Vehicles with Add a Vehicle, Shops.
+// The first 10 rows of the two lists show; Show N More adds up to 100. Lifetime MPG shows 5, then Show All.
 const LOG_FIRST = 10, LOG_STEP = 100;
-let lg = { fills: LOG_FIRST, svc: LOG_FIRST }; // rows shown; in memory only, fresh each time the page is opened
+let lg = { fills: LOG_FIRST, svc: LOG_FIRST, mpgAll: false }; // rows shown; in memory only, fresh each time the page is opened
 let logJarHid = null; // was the Vehicles jar hidden at the last draw of this page? null: not drawn yet since arriving
-const resetLogPage = () => { lg = { fills: LOG_FIRST, svc: LOG_FIRST }; jp.shops = freshShops(); logJarHid = null; };
+// Every card (not Shops, which is jar-screen.js and always starts closed) opens or closes from its title row. The choice is saved as pickle-it:card-<id> (like the boxes' box-<id>) and read on arrival;
+// a redraw never touches it, and openCard (a focus target inside a collapsed card) opens a card without saving.
+const CARD_IDS = ["tasks", "mpg", "svc", "rec", "veh"];
+const cardEl = (id) => $("cd-" + id);
+const openCard = (id) => { const d = id && cardEl(id); if (d) d.open = true; };
+const setCount = (id, n, one, many) => { const c = $(id + "Cnt"); c.replaceChildren(String(n), vh(n === 1 ? " " + one : " " + many)); };
+function applyCardState() { for (const id of CARD_IDS) cardEl(id).open = pref.get("card-" + id, "1") === "1"; }
+$("logMain").addEventListener("click", (ev) => {
+  const sum = ev.target.closest("summary"), d = sum && sum.parentElement;
+  if (d && d.dataset.card) setTimeout(() => pref.set("card-" + d.dataset.card, d.open ? "1" : "0"), 0);
+});
+$("logMain").addEventListener("toggle", (ev) => { if (ev.target.dataset && ev.target.dataset.card) for (const b of ev.target.querySelectorAll(".del.armed")) b.dispatchEvent(new Event("disarm")); }, true);
+const resetLogPage = () => { lg = { fills: LOG_FIRST, svc: LOG_FIRST, mpgAll: false }; resetJarPage("vehicles"); logJarHid = null; applyCardState(); };
 function renderLog() {
   if (!$("screen-log").hidden) { // the jar was hidden while this page was open (another tab): go to the Pantry, as the jar page does. Arriving with it already hidden is allowed.
     const hid = S.hiddenJars.includes("vehicles"), was = logJarHid; logJarHid = hid;
     if (hid && was === false) { focusHeading = true; history.replaceState(null, "", "#pantry"); route(); liveSay("Vehicles was hidden, so you're back at the Pantry."); return; }
   }
-  const active = vehicleThings().filter((v) => v.active), has = active.length > 0;
-  $("noVehicles").hidden = has;
+  const vs = vehicleThings(), has = vs.length > 0, canLog = vs.some((v) => v.active), jarHid = S.hiddenJars.includes("vehicles");
+  $("noVehicles").hidden = has; // no vehicle at all: the empty card and Shops only
   $("logMain").hidden = !has;
-  $("logSub").hidden = !has; $("logSub").textContent = plural(active.length, "active vehicle");
+  $("logTop").hidden = !canLog; // Fill-Up and Maintenance need an active vehicle, as the Menu's Enter Fill-Up does
+  $("cd-tasks").hidden = jarHid; $("logSub").hidden = !has || jarHid; // a hidden jar's tasks are off: no Tasks card, no attention line
   if (!$("screen-log").hidden) { $("logHead").append($("menuWrap")); renderMenu(pantryContext()); }
   renderShops();
-  if (!has) { closeEntry(); return; }
-  renderAllVehicles(); renderServices(); renderList(); renderJarCard();
+  if (!canLog) closeEntry();
+  if (!has) return;
+  const data = { things: S.things, logs: S.logs, readings: S.readings, fillups: S.fillups, hiddenJars: S.hiddenJars }, now = today();
+  if (!jarHid) {
+    const page = JarPage.boxesFor(Due.pantryTasks(data, now), "vehicles");
+    $("logSub").textContent = JarPage.attnText(page.attn); setCount("tasks", JarPage.tasksCount(page.boxes), "task", "tasks");
+    drawJarBoxes($("logBoxes"), page, "v", "vehicles", now);
+  }
+  const model = Assets.buildModel(data, now);
+  renderAllVehicles(model); renderServices(); renderList();
+  setCount("veh", renderJarThings(model, $("logThings"), true), "vehicle", "vehicles");
   fillStationList(); fillShopSelect(); fillMaintItems();
 }
 
 // Entry: the Fill-up and Maintenance tabs
-function openEntry(maint) {
+let entryOpener = null; // the top button that opened the form; null from the Menu (focus then goes to the page heading)
+const afterEntry = () => { const o = entryOpener; entryOpener = null; (o && !o.closest("[hidden]") ? o : $("logTitle")).focus(); };
+function openEntry(maint, opener = null) {
   if ($("entry").hidden) {
-    resetFillForm(); resetMaintForm(); fillMaintItems();
+    resetFillForm(); resetMaintForm(); fillMaintItems(); entryOpener = opener;
   }
   $("entry").hidden = false;
   setStatus("");
@@ -253,14 +280,18 @@ function openEntry(maint) {
   $("entry").scrollIntoView({ block: "start", behavior: smooth() });
   setTimeout(() => (maint ? $("mOdo") : $("odometer")).focus({ preventScroll: true }), 250);
 }
-function closeEntry() { $("entry").hidden = true; }
+function closeEntry() { $("entry").hidden = true; showTab(false); } // closed: neither top button is pressed
 function showTab(maint) {
+  const open = !$("entry").hidden;
+  $("topFill").setAttribute("aria-expanded", String(open && !maint)); $("topMaint").setAttribute("aria-expanded", String(open && maint));
   $("tabFill").setAttribute("aria-selected", String(!maint)); $("tabMaint").setAttribute("aria-selected", String(maint));
   $("panelFill").inert = maint; $("panelMaint").inert = !maint;
   if (maint) { if (!$("mDate").value) $("mDate").value = today(); if (!$("mOdo").value) prefillMaintOdo(); fillMaintItems(); }
 }
 $("tabFill").addEventListener("click", () => showTab(false));
 $("tabMaint").addEventListener("click", () => showTab(true));
+$("topFill").addEventListener("click", (ev) => openEntry(false, ev.currentTarget));
+$("topMaint").addEventListener("click", (ev) => openEntry(true, ev.currentTarget));
 
 // Fill-up form
 function resetFillForm() {
@@ -284,7 +315,7 @@ function refreshDisplay() {
   } else chk.textContent = "";
 }
 for (const id of ["ppg", "units", "rtotal"]) $(id).addEventListener("input", refreshDisplay);
-$("cancelBtn").addEventListener("click", () => { resetFillForm(); closeEntry(); setStatus(""); });
+$("cancelBtn").addEventListener("click", () => { resetFillForm(); closeEntry(); setStatus(""); afterEntry(); });
 function fillStationList() {
   const seen = new Set(), list = $("stationList");
   list.replaceChildren();
@@ -342,7 +373,7 @@ $("form").addEventListener("submit", async (ev) => {
     if (s.latest?.id === r.rec.id && s.flagged) setStatus(`Saved. Heads up: ${warningText(v.name, s).title}. Check the odometer and gallons.${note}`, "warn");
     else if (s.latest?.id === r.rec.id) setStatus(`Saved: ${v.name}, ${s.latest.mpg.toFixed(1)} MPG on this tank.${note}`, "ok");
     else setStatus(`Saved: ${v.name}, ${units.toFixed(3)} gal at ${mi(odometer)}.${s.fillups === 1 ? " MPG shows up after the next fill-up." : ""}${note}`, "ok");
-    $("status").focus(); // the form is closed; keep a keyboard user near the result, not at the top of the page
+    afterEntry(); // the form is closed; focus goes back to the button that opened it (the "Saved" line is read aloud as a status)
   } catch (e) { fail(saveErrorText(e)); }
   finally { $("saveBtn").disabled = false; }
 });
@@ -392,7 +423,7 @@ function resetMaintForm() {
   $("mOther").value = ""; $("mItems").open = false; $("mDate").value = today(); $("mShop").value = "";
   setMsg($("mStatus"), ""); prefillMaintOdo(); updateMaintSummary();
 }
-$("mCancel").addEventListener("click", () => { resetMaintForm(); closeEntry(); setStatus(""); });
+$("mCancel").addEventListener("click", () => { resetMaintForm(); closeEntry(); setStatus(""); afterEntry(); });
 $("mForm").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const fail = (t) => setMsg($("mStatus"), t, "err");
@@ -418,30 +449,39 @@ $("mForm").addEventListener("submit", async (ev) => {
     setStatus(`Saved maintenance: ${v.name}, ${mi(odometer)}${shop ? " at " + shop : ""}: ${andList([...picked.map((i) => i.name), other ? "other repairs" : null])}.${plan.change ? CHANGE_NOTE : ""}`, "ok");
     resetMaintForm(); closeEntry();
     selectVehicle(v.id);
-    $("status").focus();
+    afterEntry();
   } catch (e) { fail(saveErrorText(e)); }
   finally { $("mSave").disabled = false; }
 });
 
-// ---------- Lifetime MPG, Service History, Recent Fill-Ups, the jar card ----------
+// ---------- Lifetime MPG, Service History, Recent Fill-Ups ----------
 const moreBox = (shown, total, what, onMore) => { // "Showing 10 of 214." and Show 100 More; the next rows appear in place and focus goes to the first new one
   const more = Math.min(LOG_STEP, total - shown), box = el("div", "more"), p = el("p"), b = btn("btn2 small", `Show ${more} More`, onMore);
   p.append(el("b", null, `Showing ${shown} of ${total}.`)); b.append(vh(" " + what)); box.append(p, b); return box;
 };
-function renderAllVehicles() {
-  const box = $("allVeh"); box.replaceChildren();
-  const model = Assets.buildModel({ things: S.things, logs: S.logs, readings: S.readings, fillups: S.fillups, hiddenJars: S.hiddenJars }, today());
-  for (const t of JarPage.thingsFor(model, "vehicles", Infinity).shown.filter((x) => x.active)) { // the Things list's order
-    const life = vehicleStats(fillupsFor(t.id), readingsFor(t.id)).lifetime, li = el("li", "mp");
-    const nm = el("span", "nm", t.name), val = el("span", life ? "val" : "no");
+function renderAllVehicles(model) { // every vehicle, active first (JarPage.vehicleOrder); the first 5, then Show All
+  const box = $("allVeh"), all = JarPage.thingsFor(model, "vehicles", Infinity).shown, cap = JarPage.mpgCap(all, lg.mpgAll);
+  box.replaceChildren(); setCount("mpg", all.length, "vehicle", "vehicles");
+  for (const t of cap.shown) {
+    const life = vehicleStats(fillupsFor(t.id), readingsFor(t.id)).lifetime, li = el("li", "mp"); li.tabIndex = -1;
+    const nm = el("span", "nm"), val = el("span", life ? "val" : "no");
+    nm.append(el("span", null, t.name)); if (!t.active) nm.append(el("span", "badge mut", "Inactive"));
     if (life) val.append(el("b", null, life.toFixed(1)), " mpg"); else val.textContent = "No MPG yet";
     nm.setAttribute("aria-hidden", "true"); val.setAttribute("aria-hidden", "true");
-    li.append(vh(`${t.name}, ${life ? life.toFixed(1) + " miles per gallon lifetime" : "no MPG yet"}`), nm, val); box.append(li);
+    li.append(vh(`${t.name}${t.active ? "" : ", inactive"}, ${life ? life.toFixed(1) + " miles per gallon lifetime" : "no MPG yet"}`), nm, val); box.append(li);
+  }
+  if (cap.showAll) {
+    const li = el("li", "more all"), b = btn("btn2", "Show All", () => {
+      const before = cap.shown.length; lg.mpgAll = true; renderAllVehicles(model);
+      liveSay(`Showing all ${all.length} vehicles.`); ($("allVeh").querySelectorAll(".mp")[before] || $("allVeh").querySelector(".mp"))?.focus();
+    });
+    b.append(vh(` ${all.length} vehicles in Lifetime MPG`)); li.append(b); box.append(li);
   }
 }
 function renderList() { // Recent Fill-Ups
   const list = $("list"); list.replaceChildren();
   const all = recentFillups(vehicleThings(), S.fillups, S.readings), now = today();
+  setCount("rec", all.length, "fill-up", "fill-ups");
   if (!all.length) { list.append(el("div", "empty", "No fill-ups yet. Use Enter Fill-Up in the Menu after your next stop at the pump.")); return; }
   const at = held && held.fillId ? all.findIndex((e) => e.r.id === held.fillId) : -1; // the record that blocked an entry (#13) is always shown
   const shown = Math.min(all.length, Math.max(lg.fills, at + 1));
@@ -474,6 +514,7 @@ function renderServices() {
   for (const s of S.logs) { const v = thingById(s.thingId); if (!v || v.jar !== "vehicles") continue; const k = s.thingId + "|" + s.visit; if (!visits.has(k)) visits.set(k, []); visits.get(k).push(s); }
   const groups = [...visits.values()].map((g) => g.sort((a, b) => cmp(String(a.createdAt), String(b.createdAt)) || cmp(a.id, b.id)))
     .sort((a, b) => cmp(b[0].date, a[0].date) || cmp(String(b[0].createdAt), String(a[0].createdAt)) || cmp(b[0].id, a[0].id));
+  setCount("svc", groups.length, "visit", "visits");
   if (!groups.length) { box.append(el("div", "empty", "Nothing logged yet. The jar's waiting for its first label.")); return; }
   const shown = Math.min(groups.length, lg.svc);
   const badge = (s) => { const b = el("span", s.status === "skipped" ? "badge mut" : "badge ok"); b.append(ico(s.status === "skipped" ? "skip" : "check"), s.status === "skipped" ? "Skipped" : "Done"); return b; };
@@ -503,11 +544,6 @@ function renderServices() {
     ($("svcList").querySelectorAll(".item")[before] || $("svcList").querySelector(".more .btn2"))?.focus();
   }));
 }
-function renderJarCard() { // the last card: the Vehicles jar page, with its attention line and red dot
-  const n = JarPage.boxesFor(Due.pantryTasks({ things: S.things, logs: S.logs, readings: S.readings, fillups: S.fillups, hiddenJars: S.hiddenJars }, today()), "vehicles").attn, mt = $("logJarMt");
-  mt.replaceChildren(); if (n) { const d = el("i", "rd"); d.setAttribute("aria-hidden", "true"); mt.append(d); }
-  mt.append(JarPage.attnText(n));
-}
 
 // Nudges: back up now and then; on iPhone, use it from the Home Screen
 function backupDueText(due) {
@@ -532,7 +568,9 @@ $("iosNudgeLater").addEventListener("click", () => { pref.set("iosNudgeHidden", 
 // ---------- Shops (the Vehicles list is the only one the screens use so far; the card is in jar-screen.js) ----------
 const shopChange = (list) => ({ settings: { shops: { ...S.shops, vehicles: list } } });
 const shopNameError = (raw, except = -1) => JarPage.shopNameCheck(raw, S.shops.vehicles, except, cleanText).error;
-$("logAddVehicle").addEventListener("click", (ev) => openSetup({ jar: "vehicles", opener: ev.currentTarget }));
+const startVehicleSetup = (ev) => openSetup({ jar: "vehicles", opener: ev.currentTarget });
+$("logAddVehicle").addEventListener("click", startVehicleSetup);
+$("noVehiclesSet").addEventListener("click", startVehicleSetup); // the empty card's Set Up (AC 38)
 
 // ---------- Settings screen: tabs, Light / Dark / System, color palette, jars ----------
 // Theme and palette are saved on this device as pickle-it:theme and pickle-it:palette. The <head> script applies them before the page draws.

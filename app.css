@@ -801,9 +801,9 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 
 /* Jar page (R2; docs/design/jar-page.html). The boxes, rows and Things rows are the Pantry's and Assets' own styles. */
 .btn2.small { min-height: 44px; padding: 8px 14px; font-size: 16px; }
-.more .btn2.small, #jarThings .cap .btn2.small { justify-self: start; }
-#jarThings .cap { text-align: left; justify-items: start; }
-#jarThings .cap p { margin: 0; }
+.more .btn2.small, #jarThings .cap .btn2.small, #logThings .cap .btn2.small { justify-self: start; }
+#jarThings .cap, #logThings .cap { text-align: left; justify-items: start; }
+#jarThings .cap p, #logThings .cap p { margin: 0; }
 .btn2.add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; text-align: center; overflow-wrap: anywhere; }
 .btn2.add .ic { width: 22px; height: 22px; flex: none; }
 .btn2.pri2 { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -888,8 +888,9 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 .two { display: flex; flex-wrap: wrap; gap: 10px; }
 .two > .btn2.add { flex: 1 1 150px; width: auto; }
 .btn2[aria-expanded="true"] { border: 2px solid var(--accent); }
-.shT .tg { cursor: default; } /* the Shops card's title is plain now: the Shops button above it opens and closes it */
-.mp { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--line); }
+#allVeh { grid-template-columns: minmax(0, 1fr); } /* N-2: the nowrap badge and value must not widen the column past the card */
+.mp .val, .mp .no { margin-left: auto; }
+.mp { flex-wrap: wrap; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--line); }
 .mp:first-child { border-top: 0; }
 .mp .nm { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .mp .val { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--muted); white-space: nowrap; text-align: right; }
@@ -915,6 +916,23 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 .fu .del { justify-self: start; }
 .list > .more { justify-items: start; }
 .rd { width: 10px; height: 10px; border-radius: 50%; background: var(--err); flex: none; }
-#logJarCard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-#logJarMt { display: flex; align-items: center; gap: 6px; }
 ul.list { margin: 0; padding: 0; list-style: none; }
+
+/* ---------- The Vehicle Jar page (v0.1.1 #15; docs/design/vehicle-jar-page.html) ---------- */
+.cards { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); } /* 8 px between every card, open or collapsed */
+.box > summary { min-height: 52px; }
+.box > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.box .list { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
+.cb { padding: 10px 6px; border-top: 1px solid var(--line); } /* the four boxes inside Tasks: their chevrons line up with the card's own */
+.cb:empty { display: none; }
+.cb .box > summary { padding-right: 7px; }
+.mp .nm { display: grid; justify-items: start; gap: 3px; }
+.mp:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.list > .more.all { justify-items: stretch; }
+.more.all .btn2 { width: 100%; }
+.box > .status { margin: 10px 14px 0; }
+.sc { padding: 0 14px; }
+.shh { min-height: 52px; padding: 0; }
+.shT .tg { min-height: 52px; padding: 4px 0; } /* N-6: the same 52 px title row as the other cards, at any text size */
+.shT .tg { font-size: 19px; letter-spacing: .01em; text-transform: none; }
+.sc .shbody { padding: 0 0 14px; }

@@ -71,7 +71,7 @@
   function buildModel(data, today) {
     const hidden = new Set(data.hiddenJars || []), byId = new Map(), rows = [];
     const things = (data.things || []).map((t) => {
-      const o = { id: t.id, name: t.name, jar: t.jar, kind: t.kind || "", active: t.active !== false, hiddenJar: hidden.has(t.jar), tasks: [] };
+      const o = { id: t.id, name: t.name, jar: t.jar, kind: t.kind || "", active: t.active !== false, createdAt: t.createdAt || "", hiddenJar: hidden.has(t.jar), tasks: [] };
       if ((PLACE_ICONS[t.jar] || []).includes(t.icon)) o.icon = t.icon;
       byId.set(t.id, { o, t });
       return o;
