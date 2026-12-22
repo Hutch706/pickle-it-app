@@ -137,7 +137,17 @@
     return s;
   }
 
-  const api = { JAR_KEYS, JAR_LABEL, STATUSES, SOON_DAYS, PAGE_FIRST, PAGE_STEP, statusOf, ruleText, seasonChip, cmpDue, buildModel, defaultState, setState, toggled, filterCount, isFiltered, run, counts, countFor, statusLine };
+  // Filter rows by jar selection and search.
+  function filterRows(rows, search, jars) {
+    const q = fold(search);
+    return rows.filter((r) => {
+      const jarOk = !jars.length || jars.includes(r.jar);
+      const searchOk = !q || fold(r.task).includes(q) || fold(r.thing).includes(q) || fold(JAR_LABEL[r.jar]).includes(q);
+      return jarOk && searchOk;
+    });
+  }
+
+  const api = { JAR_KEYS, JAR_LABEL, STATUSES, SOON_DAYS, PAGE_FIRST, PAGE_STEP, statusOf, ruleText, seasonChip, cmpDue, buildModel, defaultState, setState, toggled, filterCount, isFiltered, run, counts, countFor, statusLine, filterRows };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Assets = api;
 })(typeof self !== "undefined" ? self : this);

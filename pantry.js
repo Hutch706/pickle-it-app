@@ -345,6 +345,41 @@ document.addEventListener("DOMContentLoaded", function doneEvents() {
   });
 });
 
+// #6: swipe on top of tap. Right presses the row's Done button, left its Skip button.
+function addSwipe(li, b, done, skip) {
+  let x = 0, y = 0, id = null, swiped = false;
+  b.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
+    id = e.pointerId; x = e.clientX; y = e.clientY; swiped = false;
+  });
+  b.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - x, dy = e.clientY - y;
+    if (!swiped) {
+      if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) return;
+      swiped = true; b.setPointerCapture(id);
+    }
+    b.style.transform = "translateX(" + dx + "px)";
+    li.dataset.swipe = dx > 0 ? "done" : "skip";
+    li.classList.toggle("armed", !!JarPage.swipeAction(dx, dy));
+  });
+  function reset() {
+    id = null; b.style.transform = ""; delete li.dataset.swipe; li.classList.remove("armed");
+  }
+  b.addEventListener("pointerup", (e) => {
+    if (e.pointerId !== id) return;
+    const action = swiped ? JarPage.swipeAction(e.clientX - x, e.clientY - y) : null;
+    reset();
+    if (action === "done") done.click();
+    if (action === "skip") skip.click();
+  });
+  b.addEventListener("pointercancel", reset);
+  b.addEventListener("click", (e) => {
+    if (swiped && e.detail !== 0) { e.preventDefault(); e.stopImmediatePropagation(); }
+    swiped = false;
+  }, true);
+}
+
 // ---------- Pantry body ----------
 function pantryRow(k, boxId, ns = "") { // ns keeps ids apart when the same rows are also drawn on the jar page ("j")
   const li = el("li", "dr" + (dueView(k).over ? " over" : ""));
@@ -366,6 +401,7 @@ function pantryRow(k, boxId, ns = "") { // ns keeps ids apart when the same rows
   // A calendar task with no start date can't be placed by a log, so it offers only Open (QA B7/B8 bug 1).
   if (k.stuck) acts.append(mk(" pri", "chevr", "Open"));
   else acts.append(mk(" pri", "check", "Done"), mk("", "skip", "Skip", " this time"), k.meter ? mk("", "gauge", "Add Reading") : mk("", "chevr", "Open"));
+  if (!k.stuck) addSwipe(li, b, acts.children[0], acts.children[1]);
   b.addEventListener("click", () => {
     const open = b.getAttribute("aria-expanded") !== "true";
     for (const o of rowsRoot().querySelectorAll(".drb[aria-expanded=true]")) { o.setAttribute("aria-expanded", "false"); document.getElementById(o.getAttribute("aria-controls")).hidden = true; }
@@ -454,18 +490,57 @@ function redrawKeeping(body, draw) {
   byKey(focusKey)?.focus({ preventScroll: true });
 }
 
+const pf = { q: "", jars: [] }; // #7: not saved
+function renderPantryChips(tasks) {
+  const box = $("pChips"), keys = ["all", ...JARS.map(([j]) => j).filter((j) => !S.hiddenJars.includes(j))];
+  if ([...box.children].map((b) => b.dataset.jar).join() !== keys.join()) {
+    box.replaceChildren(...keys.map((k) => { const b = el("button", "fchip"); b.type = "button"; b.dataset.jar = k; return b; }));
+  }
+  for (const b of box.children) {
+    const k = b.dataset.jar, label = k === "all" ? "All" : JARS.find(([j]) => j === k)[1], n = k === "all" ? tasks.length : tasks.filter((t) => t.jar === k).length;
+    b.replaceChildren(label, el("span", "n", String(n)));
+    b.setAttribute("aria-pressed", String(k === "all" ? !pf.jars.length : pf.jars.includes(k)));
+    b.setAttribute("aria-label", label + ", " + n + (n === 1 ? " task" : " tasks"));
+  }
+}
+function clearPantryFilter() { pf.q = ""; pf.jars = []; $("pSearch").value = ""; renderPantry(); $("pSearch").focus(); }
+document.addEventListener("DOMContentLoaded", function pantryFilterEvents() {
+  $("pSearch").addEventListener("input", () => { pf.q = $("pSearch").value; renderPantry(); });
+  $("pChips").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-jar]"); if (!b) return;
+    pf.jars = b.dataset.jar === "all" ? [] : Assets.toggled(pf.jars, b.dataset.jar);
+    renderPantry();
+  });
+});
+
 function renderPantry() {
   const ctx = pantryContext(), body = $("pantryBody");
   $("pantryHead").append($("menuWrap")); // the one Menu lives in the header of whichever of the Pantry or a jar page is showing
   $("sampleNote").hidden = !ctx.dev;
   $("pantryCount").textContent = ctx.empty ? "Nothing on the shelves yet"
     : ctx.attn === 0 ? "Nothing needs attention this week" : ctx.attn === 1 ? "1 task needs attention this week" : `${ctx.attn} tasks need attention this week`;
+  $("pantryTools").hidden = ctx.empty;
+  pf.jars = pf.jars.filter((j) => !S.hiddenJars.includes(j));
+  const on = !ctx.empty && (pf.q.trim() !== "" || pf.jars.length > 0);
+  const rows = on ? Assets.filterRows(ctx.tasks, pf.q, pf.jars) : ctx.tasks;
+  const shown = on ? Due.pantryBoxes(rows).boxes : ctx.boxes;
+  if (!ctx.empty) renderPantryChips(ctx.tasks);
+  $("pStatus").textContent = on && rows.length ? rows.length + " of " + ctx.tasks.length + " tasks" : "";
   redrawKeeping(body, () => {
     if (ctx.empty) {
       body.append(firstStepCard());
+    } else if (on && !rows.length) {
+      const c = el("div", "card pempty"), clear = btn("btn2", "Clear", clearPantryFilter);
+      clear.dataset.fk = "clear";
+      c.append(el("p", "lead", "No tasks match."), clear);
+      body.append(c);
     } else {
       const boxes = el("div", "boxes");
-      for (const [id, title, open] of BOX_DEFS) boxes.append(boxEl(id, title, open, ctx.boxes[id], ctx));
+      for (const [id, title, open] of BOX_DEFS) {
+        const box = boxEl(id, title, open, shown[id], ctx, on ? { quiet: false } : {});
+        if (on && shown[id].length) box.open = true;
+        boxes.append(box);
+      }
       body.append(boxes);
     }
   });

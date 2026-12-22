@@ -482,6 +482,15 @@ svg.ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor
 .dr.over { background: color-mix(in srgb, var(--err-bg) 60%, var(--surface)); }
 .drb { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; width: 100%; min-height: 60px; padding: 10px 14px; cursor: pointer; }
 .drb:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+/* #6 swipe: the row follows the finger (pantry.js sets data-swipe and the transform); the word shows in the space it leaves */
+.drb { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.dr { position: relative; overflow: hidden; }
+.dr[data-swipe]::before { position: absolute; top: 0; left: 0; right: 0; height: 60px; padding: 0 18px; display: flex; align-items: center; font-weight: 700; color: var(--muted); }
+.dr[data-swipe="done"]::before { content: "Done"; justify-content: flex-start; }
+.dr[data-swipe="skip"]::before { content: "Skip"; justify-content: flex-end; }
+.dr.armed[data-swipe="done"]::before { background: var(--ok-bg); color: var(--ok); }
+.dr.armed[data-swipe="skip"]::before { background: var(--wait-bg); color: var(--wait); }
+@media (prefers-reduced-motion: no-preference) { .dr:not([data-swipe]) .drb { transition: transform .15s; } }
 .ji { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--bg); color: var(--accent); display: grid; place-items: center; }
 .ji .ic { width: 20px; height: 20px; }
 .pbody { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
@@ -913,6 +922,9 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 .fu .c .lb { font-size: 12px; font-weight: 600; color: var(--muted); }
 .fu .c .vl { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600; white-space: nowrap; min-height: 24px; }
 .fu .c .vl.dash { color: var(--muted); font-weight: 400; }
+.fu .c.out .vl:not(.dash) { color: var(--err); font-style: italic; } /* #11 red italic; cells keep their size */
+.flagrow { display: grid; }
+.flagrow .btn2.small { min-height: 44px; padding: 8px 14px; font-size: 16px; width: 100%; }
 .fu .del { justify-self: start; }
 .list > .more { justify-items: start; }
 .rd { width: 10px; height: 10px; border-radius: 50%; background: var(--err); flex: none; }
@@ -936,3 +948,59 @@ ul.list { margin: 0; padding: 0; list-style: none; }
 .shT .tg { min-height: 52px; padding: 4px 0; } /* N-6: the same 52 px title row as the other cards, at any text size */
 .shT .tg { font-size: 19px; letter-spacing: .01em; text-transform: none; }
 .sc .shbody { padding: 0 0 14px; }
+
+/* ---------- Look shared with the receipts app (owner, 2026-12-21). Shape, type and depth only: every color is still a palette token. ---------- */
+:root { --font-display: var(--font-body); --font-num: var(--font-body); --r-card: 28px; --r-ctl: 14px; --tint: color-mix(in srgb, var(--accent) 16%, var(--surface)); --tabbar-h: 92px; }
+body { font-variant-numeric: tabular-nums; background: linear-gradient(180deg, transparent 40px, var(--bg) 320px) top / 100% 320px no-repeat, linear-gradient(97deg, color-mix(in srgb, var(--accent) 24%, var(--bg)), color-mix(in srgb, var(--run) 14%, var(--bg)) 55%, color-mix(in srgb, var(--ok) 22%, var(--bg))) top / 100% 320px no-repeat var(--bg); }
+h1 { letter-spacing: -.01em; }
+/* text that sits on the glow uses the full text color: muted and accent fall under 4.5:1 there */
+.phead .sub, .eyebrow, .back { color: var(--ink); }
+h2, .tg { text-transform: none; letter-spacing: 0; font-size: 17px; font-weight: 600; }
+
+/* cards: big radius, no outline, a soft lift */
+.card, .box, .list, .nudge, .menu { border-color: transparent; box-shadow: 0 6px 18px rgba(0, 0, 0, .14); }
+.card, .box, .list { border-radius: var(--r-card); }
+.card { padding: 18px; }
+.nudge { border-radius: 22px; border-left-color: var(--display-fg); }
+.boxes, .cards { gap: 14px; }
+.box .list { box-shadow: none; }
+.box .box { border-radius: 18px; box-shadow: none; background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+
+/* card header: chevron first, pointing right when closed; count at the far end */
+.box > summary { padding: 6px 18px; gap: 11px; }
+.box > summary h2 { font-size: 17px; }
+.box > summary .chev { order: -1; width: 16px; height: 16px; stroke-width: 2.4; transform: rotate(-90deg); }
+.box[open] > summary .chev { transform: none; }
+.box > summary .cnt { background: none; border: 0; padding: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+.drb, .pnone, .item, .trow { padding-left: 18px; padding-right: 18px; }
+.pacts { padding: 0 18px 16px; }
+.ji { border-radius: 50%; }
+.pick { border-radius: 22px; }
+
+/* pills */
+.btn2, .save, .filebtn, .edt, .iconbtn, .tool, .act { border-radius: 999px; }
+.btn2, .save, .filebtn { font-size: 16px; font-weight: 600; }
+.btn2 { background: var(--tint); border-color: transparent; }
+.btn2.pri2 { background: var(--accent); border-color: transparent; }
+.btn2.danger { background: transparent; border-color: var(--err); }
+.act { border-radius: var(--r-ctl); background: var(--tint); border-color: transparent; }
+.act.pri { background: var(--accent); color: var(--accent-ink); }
+.tabs { border-radius: 999px; border-color: transparent; }
+.tab { border-radius: 999px; font-size: 15px; font-weight: 600; }
+.tabs.many { border-radius: var(--r-card); }
+select, input[type="text"], input[type="number"], input[type="date"], textarea { border-radius: var(--r-ctl); }
+.search input { border-radius: 999px; }
+.fchip { font-size: 14px; }
+
+/* sheets, toast, menu */
+dialog.mdlg, dialog.mdlg.sheet { border-radius: var(--r-card); }
+.menu { border-radius: 22px; }
+.ptoast { border-radius: 22px; }
+
+/* floating bottom bar */
+.tb { left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin: 0 auto; padding-bottom: 0; border: 1px solid var(--line); border-radius: 32px; background: color-mix(in srgb, var(--surface) 80%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 8px 24px rgba(0, 0, 0, .28); }
+.tb a[aria-current="page"]:not(.pan) { border-radius: 24px; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+
+@media (prefers-reduced-motion: no-preference) { .btn2:active, .act:active, .fchip:active { opacity: .7; } }
+@media (prefers-reduced-transparency: reduce) { .tb { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .card, .box, .list { border-color: CanvasText; } }

@@ -151,6 +151,7 @@ function route() {
   for (const a of document.querySelectorAll("#bottomBar a")) {
     if (a.dataset.screen === cur) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
+  if (curScreen === "pantry" && s !== "pantry") { pf.q = ""; pf.jars = []; $("pSearch").value = ""; } // #7: the Pantry filter is not remembered
   if (curScreen === "settings" && s !== "settings") resetAssets(); // Filter, Sort, View and search are not remembered after leaving Settings (spec 4.17 AC 12)
   if (s === "settings") { showSettingsTab(pref.get("settingsTab", "assets")); renderAssets(); }
   else if ($("delDialog").open && !deleting) $("delDialog").close(); // leaving Settings at either delete step changes nothing
@@ -493,11 +494,24 @@ function renderList() { // Recent Fill-Ups
     const l1 = el("div", "l1"), l2 = el("div", "l2"), stats = el("div", "stats");
     l1.append(el("b", null, v.name + (v.active ? "" : " (inactive)")), el("span", "dt", dayText(r.date, now)));
     for (const k of [`${Number(r.odometer).toLocaleString()} mi`, `${gal} gal`, tot]) if (k) { if (l2.childNodes.length) l2.append(" · "); l2.append(el("i", null, k)); }
-    for (const [lb, val] of [["Trip", trip], ["MPG", mpg]]) { const c = el("div", "c"); c.append(el("span", "lb", lb), el("span", "vl" + (val ? "" : " dash"), val || "—")); stats.append(c); }
-    const sr = `${v.name}, ${dayText(r.date, now)}, ${Number(r.odometer).toLocaleString()} miles, ${gal} gallons${tot ? ", " + tot : ""}. ${trip ? "Trip " + row.trip.toLocaleString() + " miles" : "No trip"}. ${mpg ? mpg + " miles per gallon" : "No MPG"}${row.trip != null && !row.kept ? ", left out of lifetime MPG" : ""}.`;
+    const odd = row.flagged ? (row.deviation > 0 ? "High" : "Low") : ""; // #11: 20% (WARN_PCT) or more off the vehicle's average so far
+    for (const [lb, val] of [["Trip", trip], ["MPG" + (odd ? " · " + odd : ""), mpg]]) { const c = el("div", "c" + (odd ? " out" : "")); c.append(el("span", "lb", lb), el("span", "vl" + (val ? "" : " dash"), val || "—")); stats.append(c); }
+    const sr = `${v.name}, ${dayText(r.date, now)}, ${Number(r.odometer).toLocaleString()} miles, ${gal} gallons${tot ? ", " + tot : ""}. ${trip ? "Trip " + row.trip.toLocaleString() + " miles" : "No trip"}. ${mpg ? mpg + " miles per gallon" : "No MPG"}${odd ? ", unusually " + odd.toLowerCase() : ""}${row.trip != null && !row.kept ? ", left out of lifetime MPG" : ""}.`;
     const vis = el("div", "fvis"); vis.setAttribute("aria-hidden", "true"); vis.append(l1, l2, stats);
     item.append(vh(sr), vis);
     if (blocked) { const b = el("p", "blockedmsg"); b.append(ico("alert"), el("b", null, "This is the record that blocked your entry.")); item.append(b); } // #13
+    if (odd) { // #11: the missed prompt shows only on red rows
+      const fr = el("div", "flagrow");
+      fr.append(btn("btn2 small", "Mark the fill-up before this as missed", async (e) => {
+        const b = e.currentTarget; b.disabled = true;
+        try {
+          await commit({ put: { fillups: [{ ...r, missed: true, updatedAt: nowISO() }] } });
+          setStatus("Marked as missed. This fill-up is now left out of lifetime MPG.", "ok");
+          $("list").querySelector(`.fu[data-id="${CSS.escape(r.id)}"]`)?.focus();
+        } catch (err) { setStatus(saveErrorText(err), "err"); b.disabled = false; }
+      }));
+      item.append(fr);
+    }
     item.append(armedButton("Delete", "Tap again to delete", () => deleteRecords(v, { fillups: [r.id] }),
       { name: `fill-up ${v.name}, ${dayText(r.date, now)}, ${Number(r.odometer).toLocaleString()} miles`, said: "Fill-up deleted.", heading: "recH" })); // every row: a mistyped fill-up must be removable
     list.append(item);

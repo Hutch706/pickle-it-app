@@ -61,6 +61,13 @@
     return { name, error: null, cut };
   }
 
-  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck };
+  // Swipe action: returns null if too short or mostly vertical, "done" for right swipe, "skip" for left swipe.
+  function swipeAction(dx, dy) {
+    if (Math.abs(dx) < 72) return null;
+    if (Math.abs(dx) < 2 * Math.abs(dy)) return null;
+    return dx > 0 ? "done" : "skip";
+  }
+
+  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck, swipeAction };
   if (req) module.exports = api; else root.JarPage = api;
 })(typeof self !== "undefined" ? self : this);

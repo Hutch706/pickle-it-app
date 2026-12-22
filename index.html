@@ -96,6 +96,15 @@
       </div>
     </header>
     <p class="pend" id="sampleNote" role="note" hidden>Sample data for local testing. Nothing here is real.</p>
+    <div class="stack-sm" id="pantryTools" hidden>
+      <div class="search">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+        <label class="vh" for="pSearch">Search tasks</label>
+        <input id="pSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search">
+      </div>
+      <div class="fchips" role="group" aria-label="Show tasks from" id="pChips"></div>
+      <p class="hint" id="pStatus" role="status"></p>
+    </div>
     <div id="pantryBody" class="stack"></div>
   </section>
 

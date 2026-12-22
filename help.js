@@ -3,13 +3,13 @@
    renderHelp() builds it with el() from app.js. Keep the privacy paragraph in step with the privacy policy. */
 const HELP_SECTIONS = [
   ["What is the Pantry?", [
-    "The Pantry is your home screen. It shows every task that's coming due, across all your jars, sorted into four boxes: Overdue, Due This Week, Due This Month and Due Later. The number at the top counts tasks that are overdue or due this week. When nothing is, the Pantry says so.",
+    "The Pantry is your home screen. It shows every task that's coming due, across all your jars, sorted into four boxes: Overdue, Due This Week, Due This Month and Due Later. The number at the top counts tasks that are overdue or due this week. When nothing is, the Pantry says so. To find something, type in Search or tap a jar chip above the boxes.",
     "A jar is one area of your life: Vehicles, Home, Health or Finance. Tap a jar on the bottom bar to see just its tasks. A red dot means something in that jar needs attention."]],
   ["How do I add a thing?", [
     "A thing is whatever you keep up: a car, a house, a mower, a person, a household. On a new Pantry, tap A Vehicle, A Home, A Person or A Household. Later, open Menu, then Settings, then Assets, and tap Add.",
     "Setup walks you through one page at a time and offers starter tasks. Check the ones you want. Anything you leave unchecked is not added; you can add it later in Assets."]],
   ["What do Done and Skip do?", [
-    "When a task is due, tap Done if you did it, or Skip if you're passing on it this time. Either one is saved to the Log, and the task's next due date moves along. Made a mistake? Tap Undo in the message that pops up. It stays for a few seconds.",
+    "When a task is due, tap Done if you did it, or Skip if you're passing on it this time. Either one is saved to the Log, and the task's next due date moves along. Made a mistake? Tap Undo in the message that pops up. It stays for a few seconds. You can also swipe a task to the right for Done or to the left for Skip.",
     "On a vehicle, Done asks for the odometer, so your readings stay up to date. Skip on a meter task keeps a copy of the current reading."]],
   ["What are readings?", [
     "A reading is a meter value: your odometer, or the hours on a mower or generator. Tap Add Reading on a row that needs one, or open Menu and tap Log Hours. If you type a number lower than the last one, Pickle It asks \"Did you type that right?\" Say Yes if the meter was replaced or reset. Say No to fix it. Wrong reading saved anyway? Delete it from the thing's readings list in Assets."]],
