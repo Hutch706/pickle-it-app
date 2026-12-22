@@ -55,6 +55,7 @@
 <symbol id="i-cabinet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 12h16"/><path d="M10 7.5h0M14 7.5h0M10 16.5h0M14 16.5h0" stroke-width="3"/></symbol>
 <symbol id="i-engine" viewBox="0 0 24 24"><circle cx="7" cy="17" r="3"/><circle cx="18" cy="18" r="2"/><path d="M4 14h12l3 4"/><path d="M8 14l-2-9h3"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15.5L15.5 5a2.5 2.5 0 0 1 3.5 3.5L8.5 19 4 20z"/><path d="M13.5 7l3.5 3.5"/></symbol>
 <symbol id="i-skip" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></symbol>
 <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></symbol>
 <symbol id="i-chevr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
@@ -219,23 +220,31 @@
           <div class="cb" id="logBoxes"></div>
         </details>
         <details class="box" id="cd-mpg" data-card="mpg">
-          <summary><h2 id="mpgH">Lifetime MPG</h2><span class="cnt" id="mpgCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <summary><h2 id="mpgH">Lifetime MPG</h2><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
           <ul class="list" id="allVeh"></ul>
         </details>
         <details class="box" id="cd-svc" data-card="svc">
-          <summary><h2 id="svcH">Service History</h2><span class="cnt" id="svcCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <summary><h2 id="svcH">Service History</h2><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
           <div class="status" id="svcMsg" role="status"></div>
           <div class="list" id="svcList"></div>
         </details>
         <details class="box" id="cd-rec" data-card="rec">
-          <summary><h2 id="recH">Recent Fill-Ups</h2><span class="cnt" id="recCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
+          <summary><h2 id="recH">Recent Fill-Ups</h2><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
           <div class="list" id="list"></div>
         </details>
-        <details class="box" id="cd-veh" data-card="veh">
-          <summary><h2 id="vehH">Vehicles</h2><span class="cnt" id="vehCnt"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg></summary>
-          <div class="list" id="logThings"></div>
-        </details>
-        <button class="btn2 add" id="logAddVehicle" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add a Vehicle</button>
+        <!-- Vehicles: a section, not details, so the Edit/Save Vehicles button sits in the header bar beside the toggle (never inside it). The toggle shows the title and its aria-label adds the count; its ::after covers the bar.
+             The drawn count and chevron are aria-hidden. app.js gives the section the same .open as the other cards. -->
+        <section class="box sc vc open" id="cd-veh" data-card="veh" aria-labelledby="vehH">
+          <div class="shh">
+            <h2 class="shT" id="vehH"><button class="tg" id="vehTg" type="button" aria-expanded="true" aria-controls="vehBody" aria-label="Vehicles">Vehicles</button></h2>
+            <button class="iconbtn ed" id="vehEd" type="button" aria-label="Edit Vehicles"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pencil"/></svg></button>
+            <span class="cnt" id="vehCnt" aria-hidden="true"></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevd"/></svg>
+          </div>
+          <div id="vehBody">
+            <div class="vadd" id="vehAddRow" hidden><button class="btn2 add" id="logAddVehicle" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add a Vehicle</button></div>
+            <div class="list" id="logThings"></div>
+          </div>
+        </section>
       </div>
       <section class="box sc" id="jarShops" aria-labelledby="jarShopsT"></section>
     </div>

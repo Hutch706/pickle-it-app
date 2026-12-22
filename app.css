@@ -376,7 +376,7 @@ input[aria-invalid="true"] { border-color: var(--err); }
 .nudge p { margin: 0; }
 .nudge-acts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 
-.shops { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.shops { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); } /* without minmax(0,1fr) the one implicit column grows to a long name's width and pushes the card wider than the screen */
 .shops li { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .addrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 
@@ -815,16 +815,25 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 #jarThings .cap p, #logThings .cap p { margin: 0; }
 .btn2.add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; text-align: center; overflow-wrap: anywhere; }
 .btn2.add .ic { width: 22px; height: 22px; flex: none; }
+#logAddVehicle .ic { color: var(--accent); }
 .btn2.pri2 { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.shh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.shT { flex: 1 1 8em; min-width: 0; margin: 0; }
-.tg { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; cursor: pointer; color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .07em; }
-.tg > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.tg .chev { color: var(--muted); flex: none; }
-@media (prefers-reduced-motion: no-preference) { .tg .chev { transition: transform .15s; } }
-.tg[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.tg:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.shh .ed { flex: none; }
+/* Vehicles and Shops header bar (decision 2026-11-16, 3A): title, pencil/checkmark button, count, chevron on one bar that never wraps; only the title wraps.
+   The toggle shows the title and its aria-label adds the count; its ::after is stretched over the bar, so the whole bar is one tap target. The icon button sits above it
+   (z-index) and is a sibling of the h2, so tapping it never folds the card. The drawn count and chevron are aria-hidden. Tab order = DOM order: toggle, button, body. */
+.shh { position: relative; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 14px; }
+.shT { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 19px; letter-spacing: .01em; text-transform: none; color: var(--ink); }
+.tg { all: unset; box-sizing: border-box; display: block; min-height: 44px; padding: 8px 0; cursor: pointer; color: var(--ink); overflow-wrap: anywhere; }
+.tg::after { content: ""; position: absolute; inset: 0; border-radius: 11px; }
+.tg:focus-visible { outline: none; }
+.tg:focus-visible::after { outline: 3px solid var(--accent); outline-offset: -3px; }
+.shh > .cnt, .shh > .chev { flex: none; pointer-events: none; } /* taps fall through to the toggle's ::after (the rotated chevron would otherwise sit above it) */
+.shh > .chev { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .shh > .chev { transition: transform .15s; } }
+.sc.open > .shh > .chev { transform: rotate(180deg); }
+.shh > .iconbtn { z-index: 1; }
+.shh > .iconbtn::before { content: ""; position: absolute; inset: -1px; } /* square hit area: the rounded corners belong to the button, not the toggle under it */
+.iconbtn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.shh > .iconbtn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .shbody { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 .shbody[hidden] { display: none; }
 .shbody .hint { margin: 0; }
@@ -943,11 +952,8 @@ ul.list { margin: 0; padding: 0; list-style: none; }
 .list > .more.all { justify-items: stretch; }
 .more.all .btn2 { width: 100%; }
 .box > .status { margin: 10px 14px 0; }
-.sc { padding: 0 14px; }
-.shh { min-height: 52px; padding: 0; }
 .shT .tg { min-height: 52px; padding: 4px 0; } /* N-6: the same 52 px title row as the other cards, at any text size */
 .shT .tg { font-size: 19px; letter-spacing: .01em; text-transform: none; }
-.sc .shbody { padding: 0 0 14px; }
 
 /* ---------- Look shared with the receipts app (owner, 2026-12-21). Shape, type and depth only: every color is still a palette token. ---------- */
 :root { --font-display: var(--font-body); --font-num: var(--font-body); --r-card: 28px; --r-ctl: 14px; --tint: color-mix(in srgb, var(--accent) 16%, var(--surface)); --tabbar-h: 92px; }
@@ -1004,3 +1010,26 @@ dialog.mdlg, dialog.mdlg.sheet { border-radius: var(--r-card); }
 @media (prefers-reduced-motion: no-preference) { .btn2:active, .act:active, .fchip:active { opacity: .7; } }
 @media (prefers-reduced-transparency: reduce) { .tb { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (forced-colors: active) { .card, .box, .list { border-color: CanvasText; } }
+
+
+section.sc { padding: 0; overflow: visible; } /* visible, so the icon button's 2 px-offset focus ring is not clipped (3A) */
+.sc .shbody { padding: 0 14px 14px; }
+/* Vehicles card: Add a Vehicle (edit state only) sits directly under the header bar, above the first row (4d A). */
+.vadd { padding: 0 14px 12px; }
+#vehBody > .list { margin: 0; border-radius: 0 0 var(--r-card) var(--r-card); } /* the card no longer clips (overflow: visible), so the list rounds its own bottom corners */
+/* Shops: the Add row wraps its button under the field; long names wrap in view and stay one line inside the field in edit. */
+/* receipts header on the two section cards, like the details cards: chevron first (right when closed), count as plain text at the far end */
+.shh { padding: 6px 18px; gap: 11px; }
+.shh > .chev { order: -1; width: 16px; height: 16px; stroke-width: 2.4; transform: rotate(-90deg); }
+.sc.open > .shh > .chev { transform: none; }
+.shh > .cnt { min-width: 0; min-height: 0; background: none; border: 0; padding: 0; color: var(--muted); font-size: 14px; font-weight: 500; }
+#vehBody > .list, .shbody { box-shadow: none; }
+/* Narrow header fallback (owner decision B): when the title's longest word no longer fits, the button and count drop to the line below; words are not split. */
+section.sc { container-type: inline-size; }
+.shh { flex-wrap: wrap; }
+.shh .tg { overflow-wrap: break-word; }
+.shh > .iconbtn { margin-left: auto; }
+@container (max-width: 14em) { .shT { flex-basis: calc(100% - 27px); } } /* 27 px: the 16 px chevron and the 11 px gap, so the title shares its line with the chevron only */
+.addrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.addrow input { flex: 1 1 8em; }
+.addrow .go { flex: 1 0 auto; }

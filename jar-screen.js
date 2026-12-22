@@ -82,7 +82,7 @@ function renderJar() {
 }
 
 // ---------- Shops card (Vehicles only; AC 8a-8i) ----------
-// Closed title row on every open; Edit shows the view state's list as fields with X buttons and an Add row, and Edit becomes Save. Every add, rename and remove is written at once
+// Closed title row on every open; the pencil (Edit Shops) shows the view state's list as fields with X buttons and an Add row, and becomes the checkmark (Save Shops). Every add, rename and remove is written at once
 // through shopChange (one commit each); Save only leaves edit mode. Focus keys (data-fk): tg, ed, n:<row>, x:<row>, new, add.
 const shopsList = () => S.shops.vehicles;
 const CUT_MSG = "That name was longer than 80 characters, so it was cut to 80.";
@@ -91,13 +91,14 @@ function renderShops(o = {}) {
   if (!o.force && u.edit && box.contains(at) && at.matches("input")) return; // someone is typing: a redraw from another tab must not take it away
   const keep = o.focus || (box.contains(at) ? at.dataset.fk : null), list = shopsList(), n = list.length;
   const head = el("div", "shh"), h2 = el("h2", "shT"); h2.id = "jarShopsT";
-  const cnt = el("span", "cnt", String(n)); cnt.setAttribute("aria-label", `${n} ${n === 1 ? "shop" : "shops"}`);
-  const tg = el("button", "tg"); tg.type = "button"; tg.dataset.fk = "tg"; tg.setAttribute("aria-expanded", String(u.open)); tg.setAttribute("aria-controls", "jarShopsBody");
-  tg.addEventListener("click", toggleShops); tg.append(el("span", null, "Shops"), cnt, ico("chevd", "ic chev")); h2.append(tg); head.append(h2);
+  // The header bar is the Vehicles one: the toggle shows the title and its aria-label adds the count, then the pencil/checkmark button (open only), then the drawn count and chevron (aria-hidden).
+  const tg = el("button", "tg", "Shops"); tg.type = "button"; tg.dataset.fk = "tg"; tg.setAttribute("aria-expanded", String(u.open)); tg.setAttribute("aria-controls", "jarShopsBody");
+  tg.addEventListener("click", toggleShops); tg.setAttribute("aria-label", `Shops, ${n} ${n === 1 ? "shop" : "shops"}`); h2.append(tg); head.append(h2);
   if (u.open) {
-    const ed = btn("btn2 small ed" + (u.edit ? " pri2" : ""), u.edit ? "Save" : "Edit", u.edit ? saveShops : startShopEdit);
-    ed.dataset.fk = "ed"; ed.setAttribute("aria-label", u.edit ? "Save Shops" : "Edit Shops"); head.append(ed);
+    const ed = btn("iconbtn ed" + (u.edit ? " on" : ""), null, u.edit ? saveShops : startShopEdit);
+    ed.dataset.fk = "ed"; ed.setAttribute("aria-label", u.edit ? "Save Shops" : "Edit Shops"); ed.append(ico(u.edit ? "check" : "pencil")); head.append(ed);
   }
+  const cnt = el("span", "cnt", String(n)); cnt.setAttribute("aria-hidden", "true"); head.append(cnt, ico("chevd", "ic chev")); box.classList.toggle("open", u.open);
   const body = el("div", "shbody"); body.id = "jarShopsBody"; body.hidden = !u.open;
   if (!n) body.append(el("p", "hint", "No shops yet."));
   else if (!u.edit) { const ul = el("ul", "shl"); for (const s of list) ul.append(el("li", null, s)); body.append(ul); }

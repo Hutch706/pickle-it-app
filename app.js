@@ -224,7 +224,7 @@ for (const sel of entrySels) sel.addEventListener("change", () => {
 });
 
 // ---------- The Vehicles page: the Vehicle Jar (v0.1.1 #15; docs/design/vehicle-jar-page.html) ----------
-// Top buttons, then the cards: Tasks (the four due boxes), Lifetime MPG (every vehicle), Service History, Recent Fill-Ups (inactive vehicles too), Vehicles with Add a Vehicle, Shops.
+// Top buttons, then the cards: Tasks (the four due boxes), Lifetime MPG (every vehicle), Service History, Recent Fill-Ups (inactive vehicles too), Vehicles (Add a Vehicle in its edit state), Shops.
 // The first 10 rows of the two lists show; Show N More adds up to 100. Lifetime MPG shows 5, then Show All.
 const LOG_FIRST = 10, LOG_STEP = 100;
 let lg = { fills: LOG_FIRST, svc: LOG_FIRST, mpgAll: false }; // rows shown; in memory only, fresh each time the page is opened
@@ -234,6 +234,28 @@ let logJarHid = null; // was the Vehicles jar hidden at the last draw of this pa
 const CARD_IDS = ["tasks", "mpg", "svc", "rec", "veh"];
 const cardEl = (id) => $("cd-" + id);
 const openCard = (id) => { const d = id && cardEl(id); if (d) d.open = true; };
+// Vehicles is a section (the Edit/Save Vehicles button sits in its header bar, beside the toggle, never inside it), so it gets the same .open the details cards have:
+// it shows or hides the body and the button, closing ends the edit state, and focus on the button or inside the body moves to the title row (AC 31c).
+// The edit state (AC 31g) only shows Add a Vehicle; it is in memory only, and every arrival and every collapse ends it.
+let vehEdit = false;
+function setVehEdit(on) {
+  const b = $("vehEd"); vehEdit = on;
+  b.classList.toggle("on", on); b.setAttribute("aria-label", (on ? "Save" : "Edit") + " Vehicles");
+  b.querySelector("use").setAttribute("href", on ? "#i-check" : "#i-pencil");
+  $("vehAddRow").hidden = !on;
+}
+Object.defineProperty(cardEl("veh"), "open", {
+  get: () => $("vehTg").getAttribute("aria-expanded") === "true",
+  set(o) {
+    const at = document.activeElement, focusTg = !o && (at === $("vehEd") || $("vehBody").contains(at));
+    $("vehTg").setAttribute("aria-expanded", String(!!o)); cardEl("veh").classList.toggle("open", !!o); $("vehBody").hidden = !o; $("vehEd").hidden = !o;
+    if (!o) setVehEdit(false);
+    if (focusTg) $("vehTg").focus();
+  },
+});
+// Edit Vehicles moves focus to Add a Vehicle; Save Vehicles keeps it on the same button and says nothing (AC 31h, decision 4e A).
+$("vehEd").addEventListener("click", () => { setVehEdit(!vehEdit); if (vehEdit) $("logAddVehicle").focus(); });
+$("vehTg").addEventListener("click", () => { const d = cardEl("veh"); d.open = !d.open; pref.set("card-veh", d.open ? "1" : "0"); });
 const setCount = (id, n, one, many) => { const c = $(id + "Cnt"); c.replaceChildren(String(n), vh(n === 1 ? " " + one : " " + many)); };
 function applyCardState() { for (const id of CARD_IDS) cardEl(id).open = pref.get("card-" + id, "1") === "1"; }
 $("logMain").addEventListener("click", (ev) => {
@@ -241,7 +263,7 @@ $("logMain").addEventListener("click", (ev) => {
   if (d && d.dataset.card) setTimeout(() => pref.set("card-" + d.dataset.card, d.open ? "1" : "0"), 0);
 });
 $("logMain").addEventListener("toggle", (ev) => { if (ev.target.dataset && ev.target.dataset.card) for (const b of ev.target.querySelectorAll(".del.armed")) b.dispatchEvent(new Event("disarm")); }, true);
-const resetLogPage = () => { lg = { fills: LOG_FIRST, svc: LOG_FIRST, mpgAll: false }; resetJarPage("vehicles"); logJarHid = null; applyCardState(); };
+const resetLogPage = () => { lg = { fills: LOG_FIRST, svc: LOG_FIRST, mpgAll: false }; resetJarPage("vehicles"); logJarHid = null; setVehEdit(false); applyCardState(); };
 function renderLog() {
   if (!$("screen-log").hidden) { // the jar was hidden while this page was open (another tab): go to the Pantry, as the jar page does. Arriving with it already hidden is allowed.
     const hid = S.hiddenJars.includes("vehicles"), was = logJarHid; logJarHid = hid;
@@ -264,7 +286,8 @@ function renderLog() {
   }
   const model = Assets.buildModel(data, now);
   renderAllVehicles(model); renderServices(); renderList();
-  setCount("veh", renderJarThings(model, $("logThings"), true), "vehicle", "vehicles");
+  const nv = renderJarThings(model, $("logThings"), true); // the pill is a drawing; the toggle's aria-label reads the count ("Vehicles, 8 vehicles"; a hidden span got a stray space before the comma in Chromium)
+  $("vehCnt").textContent = String(nv); $("vehTg").setAttribute("aria-label", `Vehicles, ${nv} ${nv === 1 ? "vehicle" : "vehicles"}`);
   fillStationList(); fillShopSelect(); fillMaintItems();
 }
 
@@ -462,7 +485,7 @@ const moreBox = (shown, total, what, onMore) => { // "Showing 10 of 214." and Sh
 };
 function renderAllVehicles(model) { // every vehicle, active first (JarPage.vehicleOrder); the first 5, then Show All
   const box = $("allVeh"), all = JarPage.thingsFor(model, "vehicles", Infinity).shown, cap = JarPage.mpgCap(all, lg.mpgAll);
-  box.replaceChildren(); setCount("mpg", all.length, "vehicle", "vehicles");
+  box.replaceChildren();
   for (const t of cap.shown) {
     const life = vehicleStats(fillupsFor(t.id), readingsFor(t.id)).lifetime, li = el("li", "mp"); li.tabIndex = -1;
     const nm = el("span", "nm"), val = el("span", life ? "val" : "no");
@@ -482,7 +505,6 @@ function renderAllVehicles(model) { // every vehicle, active first (JarPage.vehi
 function renderList() { // Recent Fill-Ups
   const list = $("list"); list.replaceChildren();
   const all = recentFillups(vehicleThings(), S.fillups, S.readings), now = today();
-  setCount("rec", all.length, "fill-up", "fill-ups");
   if (!all.length) { list.append(el("div", "empty", "No fill-ups yet. Use Enter Fill-Up in the Menu after your next stop at the pump.")); return; }
   const at = held && held.fillId ? all.findIndex((e) => e.r.id === held.fillId) : -1; // the record that blocked an entry (#13) is always shown
   const shown = Math.min(all.length, Math.max(lg.fills, at + 1));
@@ -528,7 +550,6 @@ function renderServices() {
   for (const s of S.logs) { const v = thingById(s.thingId); if (!v || v.jar !== "vehicles") continue; const k = s.thingId + "|" + s.visit; if (!visits.has(k)) visits.set(k, []); visits.get(k).push(s); }
   const groups = [...visits.values()].map((g) => g.sort((a, b) => cmp(String(a.createdAt), String(b.createdAt)) || cmp(a.id, b.id)))
     .sort((a, b) => cmp(b[0].date, a[0].date) || cmp(String(b[0].createdAt), String(a[0].createdAt)) || cmp(b[0].id, a[0].id));
-  setCount("svc", groups.length, "visit", "visits");
   if (!groups.length) { box.append(el("div", "empty", "Nothing logged yet. The jar's waiting for its first label.")); return; }
   const shown = Math.min(groups.length, lg.svc);
   const badge = (s) => { const b = el("span", s.status === "skipped" ? "badge mut" : "badge ok"); b.append(ico(s.status === "skipped" ? "skip" : "check"), s.status === "skipped" ? "Skipped" : "Done"); return b; };

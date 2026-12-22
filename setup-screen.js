@@ -62,7 +62,7 @@ function suClose(saved, { pantry = false } = {}) {
   const home = () => { const h = document.querySelector(".screen:not([hidden]) h1"); h.tabIndex = -1; h.focus(); }; // where focus goes when the opener is gone (a jar's empty card is replaced by the saved thing)
   if (saved) {
     const c = saved.counts, more = saved.things ? saved.things.length - 1 : 0;
-    if (curScreen === "settings") openAssetsDetail(saved.thing.id); else if (o && o.isConnected && o.offsetParent) o.focus(); else home(); // an add from Assets opens the thing there; from a jar screen the person stays where they were, focus back on the Add button (4.21 AC 7)
+    if (curScreen === "settings") openAssetsDetail(saved.thing.id); else if (o && o.isConnected && o.offsetParent) o.focus(); else if (o && o.id === "logAddVehicle" && $("vehTg").offsetParent) $("vehTg").focus(); else home(); // an add from Assets opens the thing there; from a jar screen the person stays where they were, focus back on the Add button (4.21 AC 7)
     showToast(`Added ${more ? `${saved.thing.name} and ${plural(more, "other thing")}` : saved.thing.name}: ${plural(c.on, "task")} on${c.off ? `, ${c.off} paused` : ""}.`);
     return;
   }
