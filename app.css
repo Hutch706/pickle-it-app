@@ -951,7 +951,7 @@ ul.list { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- Look shared with the receipts app (owner, 2026-12-21). Shape, type and depth only: every color is still a palette token. ---------- */
 :root { --font-display: var(--font-body); --font-num: var(--font-body); --r-card: 28px; --r-ctl: 14px; --tint: color-mix(in srgb, var(--accent) 16%, var(--surface)); --tabbar-h: 92px; }
-body { font-variant-numeric: tabular-nums; background: linear-gradient(180deg, transparent 40px, var(--bg) 320px) top / 100% 320px no-repeat, linear-gradient(97deg, color-mix(in srgb, var(--accent) 24%, var(--bg)), color-mix(in srgb, var(--run) 14%, var(--bg)) 55%, color-mix(in srgb, var(--ok) 22%, var(--bg))) top / 100% 320px no-repeat var(--bg); }
+body { font-variant-numeric: tabular-nums; } /* no top glow: it read as a blur under the iOS status bar (owner, 2026-12-22) */
 h1 { letter-spacing: -.01em; }
 /* text that sits on the glow uses the full text color: muted and accent fall under 4.5:1 there */
 .phead .sub, .eyebrow, .back { color: var(--ink); }
