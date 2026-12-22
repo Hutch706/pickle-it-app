@@ -194,7 +194,7 @@ a { color: var(--accent); }
 
 .wrap {
   max-width: 520px; margin: 0 auto;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 36px); /* clears the iOS top-edge blur strip */
   padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 32px + var(--toast-h, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -689,7 +689,7 @@ dialog.setup { border: 0; padding: 0; margin: 0; width: 100vw; max-width: 100vw;
 dialog.setup::backdrop { background: var(--bg); }
 body:has(dialog.setup[open]) { overflow: hidden; }
 .su-in { max-width: 520px; margin: 0 auto; display: grid; gap: 18px; align-content: start;
-  padding: calc(env(safe-area-inset-top, 0px) + 8px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) max(16px, env(safe-area-inset-left, 0px)); }
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 32px) max(16px, env(safe-area-inset-left, 0px)); }
 .su-in > *, .su-in form > *, .su-in .card > * { min-width: 0; overflow-wrap: anywhere; }
 .su-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .su-head .back { background: none; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
