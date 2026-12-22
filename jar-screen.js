@@ -1,5 +1,5 @@
 "use strict";
-/* Pickle It: the jar page (docs/design/jar-page.html JP1-JP19, spec v1-scope 4.21): one page behind the Vehicles, Home, Health and Finance tabs.
+/* Pickle It: the jar page (spec v1-scope 4.21): one page behind the Vehicles, Home, Health and Finance tabs.
    The boxes and rows are the Pantry's own (pantry.js boxEl / pantryRow, filtered to one jar by JarPage.boxesFor); the Things list opens the Assets thing page;
    the Vehicles tab's own page (app.js renderLog) reuses drawJarBoxes and renderJarThings for its Tasks and Vehicles cards, and holds the Shops card. The rules are in jar-page.js (tested in tests/r2-check.mjs). Nothing here is stored except the shop list
    (settings.shops, saved as you go through shopChange in app.js); the shown row counts and the Shops card state are in memory and start fresh each time the page opens.

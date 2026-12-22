@@ -1,4 +1,4 @@
-/* Pickle It: the shared jar page, pure rules (spec v1-scope 4.21; mockup docs/design/jar-page.html).
+/* Pickle It: the shared jar page, pure rules (spec v1-scope 4.21).
    No storage, no DOM, never reads the clock (today and rows are passed in). Loads in the browser as the global `JarPage` (after due.js and assets.js) and in Node via require().
    The page's boxes are the Pantry's own (Due.pantryBoxes) for one jar; the Things list is Assets.run for one jar. jar-screen.js draws and saves. Tested in tests/r2-check.mjs. */
 (function (root) {
