@@ -1033,3 +1033,10 @@ section.sc { container-type: inline-size; }
 .addrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .addrow input { flex: 1 1 8em; }
 .addrow .go { flex: 1 0 auto; }
+
+/* Keyboard up (set by app.js): dialogs sit inside the visible area, the page gets room to scroll, the bottom bar steps aside. */
+.kb .wrap { padding-bottom: calc(var(--kb) + 32px); }
+.kb .tb { display: none; }
+.kb dialog.mdlg { top: var(--vv-top); bottom: calc(100% - var(--vv-top) - var(--vv-h)); max-height: calc(var(--vv-h) - 16px); }
+.kb dialog.mdlg.sheet { margin-bottom: 8px; }
+.kb dialog.setup { top: var(--vv-top); bottom: auto; height: var(--vv-h); max-height: var(--vv-h); }

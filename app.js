@@ -1028,4 +1028,28 @@ async function boot() {
 }
 // The bar grows at large text; keep the page's bottom padding the same height as the bar.
 if ("ResizeObserver" in self) new ResizeObserver(() => document.documentElement.style.setProperty("--tabbar-h", document.querySelector(".tb-in").offsetHeight + "px")).observe(document.querySelector(".tb-in"));
+// iOS lays the keyboard over the page without resizing it. While it is up, fit dialogs to the part still visible,
+// give the page room to scroll, and move the focused field into view.
+const vv = window.visualViewport;
+if (vv) {
+  const root = document.documentElement;
+  const TYPED = "textarea, select, input:not([type=checkbox], [type=radio], [type=button], [type=submit], [type=file])";
+  const fit = (reveal) => {
+    const f = document.activeElement;
+    const covered = root.clientHeight - vv.height; // not innerHeight, which can shrink along with the visible area
+    const open = !!f?.matches(TYPED) && vv.scale < 1.05 && covered > 120; // 120: more than any browser toolbar
+    root.classList.toggle("kb", open);
+    if (!open) return;
+    root.style.setProperty("--vv-top", vv.offsetTop + "px");
+    root.style.setProperty("--vv-h", vv.height + "px");
+    root.style.setProperty("--kb", covered + "px");
+    if (!reveal) return;
+    const r = f.getBoundingClientRect(), top = vv.offsetTop;
+    if (r.top >= top + 8 && r.bottom <= top + vv.height - 8) return;
+    (f.closest("dialog") || window).scrollBy(0, r.top - top - Math.max(8, (vv.height - r.height) / 3));
+  };
+  vv.addEventListener("resize", () => fit(true));
+  vv.addEventListener("scroll", () => fit(false)); // follow the visible area, but don't fight the person's own scrolling
+  document.addEventListener("focusin", () => requestAnimationFrame(() => fit(true)));
+}
 boot();
