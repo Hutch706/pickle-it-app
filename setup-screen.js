@@ -279,7 +279,7 @@ function suTasksPage(d, hm = null, vm = null) { // vm (Vehicles only): { E: this
         text();
       };
       const remindIn = (m, key) => (v) => { r[key] = v; r.rt[m] = true; clearTimeout(said); text(); };
-      const hint = (u) => `Moves this task up to Due This Month when this many ${u} are left.`;
+      const hint = (u) => `Moves this task up to Due This Month when this many ${u} are left and it's likely due within 3 months.`;
       if (r.kind === "miles") a.append(num("everyMiles", "Every (Miles)", { onInput: everyIn("everyMiles") }), num("lastMiles", "Last Completed (Miles)", { onInput: clearNs("lastMiles") }), num("remindMiles", "Remind (Miles)", { hint: hint("miles"), onInput: remindIn("miles", "remindMiles") }));
       if (r.kind === "hours") a.append(num("everyHours", "Every (Hours)", { onInput: everyIn("everyHours") }, true), num("lastHours", "Last Completed (Hours)", { onInput: clearNs("lastHours") }, true), num("remindHours", "Remind (Hours)", { hint: hint("hours"), onInput: remindIn("hours", "remindHours") }, true));
       b.append(num("months", Setup.everyLabel(r.unit)), dateF("lastDate", "Last Completed (Date)"));

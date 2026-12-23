@@ -14,7 +14,7 @@ const HELP_SECTIONS = [
   ["What are readings?", [
     "A reading is a meter value: your odometer, or the hours on a mower or generator. Tap Add Reading on a row that needs one, or open Menu and tap Log Hours. If you type a number lower than the last one, Pickle It asks \"Did you type that right?\" Say Yes if the meter was replaced or reset. Say No to fix it. Wrong reading saved anyway? Delete it from the thing's readings list in Assets."]],
   ["What does \"Repeats by\" mean?", [
-    "How a task comes due again: by Miles, Hours, Months, or on fixed Dates. Miles and Hours can add a Months limit, and the task is due whichever comes first. Remind sets how early a Miles or Hours task moves up to Due This Month."]],
+    "How a task comes due again: by Miles, Hours, Months, or on fixed Dates. Miles and Hours can add a Months limit, and the task is due whichever comes first. Remind sets how early a Miles or Hours task moves up to Due This Month, once it is likely due within 3 months."]],
   ["How do I back up?", [
     "Open Menu, then Settings, then App Settings, and tap Export Backup (CSV). You get one file with everything in it. The file isn't encrypted and includes everything you've saved, including Health and Finance tasks and notes, so keep it somewhere private.",
     "A dot on the Menu button means a backup is due. To restore or move to another phone, tap Choose CSV file under Import a Backup. You'll see a preview first, then pick Merge (add to what's here) or Replace (swap what's here for the file)."]],

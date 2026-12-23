@@ -1044,3 +1044,27 @@ section.sc { container-type: inline-size; }
 
 /* 0.1.2: an opened card scrolled into view stays clear of the status bar and the bottom jar bar */
 .box { scroll-margin-block: calc(env(safe-area-inset-top, 0px) + 8px) calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px); }
+
+/* tasks due together: one row that opens to the tasks inside */
+.grp summary.drb { list-style: none; display: flex; }
+.grp summary.drb::-webkit-details-marker { display: none; }
+.gchev { flex: none; width: 16px; height: 16px; color: var(--muted); }
+.grp details[open] > summary .gchev { transform: rotate(180deg); }
+.grp .dl { background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+.grp .dl .ji { visibility: hidden; }
+.grp .dl .ptx small { display: none; }
+.grp .pacts { padding-top: 12px; border-top: 1px solid var(--line); display: grid; }
+.dnlist { border: 0; padding: 0; margin: 0; display: grid; max-height: 34vh; overflow-y: auto; }
+.mdlg .dnlist label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.dnlist input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--accent); }
+.dnlist[hidden] { display: none; }
+
+/* Page header: slides away scrolling down, returns scrolling up (app.js sets hdr-float and hdr-off). Transparent at rest so the glow shows. */
+.screen { display: flex; flex-direction: column; } /* a grid row is only as tall as the header, so sticky could not travel in a grid */
+.screen > header { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 36px); z-index: 10; }
+.hdr-float .screen > header { background: var(--bg); box-shadow: 0 8px 0 var(--bg), 16px 8px 0 var(--bg), -16px 8px 0 var(--bg); } /* also covers card shadows at the sides */
+.hdr-float .screen > header::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(env(safe-area-inset-top, 0px) + 36px); background: var(--bg); }
+.hdr-off .screen > header:not(:has(:is(a, button):focus-visible, .menu:not([hidden]))) { transform: translateY(calc(-100% - env(safe-area-inset-top, 0px) - 44px)); visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { .hdr-float .screen > header { transition: transform .2s, visibility .2s; } }
+.hdr-float:not(.hdr-off) :is(.histbar, #heldBack, .heldback) { top: calc(env(safe-area-inset-top, 0px) + 44px + var(--hdr-h, 0px)); } /* below the returned header, not under it */
+.kb .screen > header { position: relative; top: 0; } /* keyboard up: the room is for the box being typed in */

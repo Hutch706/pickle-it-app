@@ -95,6 +95,52 @@ const KIND_TYPES = {
   "power-tools": [["string-trimmer", "leaf-blower", "chainsaw"]], washer: [], fridge: [], dishwasher: [], "range-hood": [],
 };
 
+// Vehicle starter tasks that gained a verb: library number -> [old name, new name]. Only that task, still under its old name, is renamed, so names the user chose stay.
+const VERB_NAMES = {
+  58: ["Oil and filter change", "Change oil and filter"],
+  59: ["Tire rotation", "Rotate tires"],
+  61: ["Cabin air filter", "Replace cabin air filter"],
+  62: ["Engine air filter", "Replace engine air filter"],
+  63: ["Brake fluid", "Replace brake fluid"],
+  64: ["Transmission fluid", "Replace transmission fluid"],
+  65: ["Spark plugs", "Replace spark plugs"],
+  66: ["Engine coolant", "Replace engine coolant"],
+  67: ["Wiper blades", "Replace wiper blades"],
+  68: ["Battery check", "Check battery"],
+  69: ["Registration renewal", "Renew registration"],
+  70: ["State inspection (optional)", "Get state inspection (optional)"],
+  83: ["Fuel filter", "Replace fuel filter"],
+  84: ["CVT fluid replacement", "Replace CVT fluid"],
+  87: ["Timing belt replacement (optional)", "Replace timing belt (optional)"],
+};
+const verbName = (jar, id, name) => (jar === "vehicles" && VERB_NAMES[id]?.[0] === name ? VERB_NAMES[id][1] : name);
+// What a one-time rename of saved data has to write: vehicle things (tasks) and their logs. A thing that already has a task under the new name keeps the old one.
+function verbRenames(things, logs) {
+  const put = { things: [], logs: [] };
+  for (const v of things) {
+    if (v.jar !== "vehicles") continue;
+    const taken = new Set(v.tasks.map((t) => nameKey(t.name))), kept = new Set();
+    const tasks = v.tasks.map((t) => {
+      const name = verbName(v.jar, t.id, t.name);
+      if (name === t.name) return t;
+      if (taken.has(nameKey(name))) { kept.add(t.id); return t; }
+      return { ...t, name };
+    });
+    if (tasks.some((t, i) => t !== v.tasks[i])) put.things.push({ ...v, tasks });
+    for (const l of logs) {
+      if (l.thingId !== v.id || kept.has(l.taskId)) continue;
+      const taskName = verbName(v.jar, l.taskId, l.taskName);
+      if (taskName !== l.taskName) put.logs.push({ ...l, taskName });
+    }
+  }
+  return put;
+}
+// Runs once per device (settings flag), so a task renamed back by hand stays that way. Not a change the user made: no backup nudge.
+async function addVerbs() {
+  if (await reqP(idb.transaction("settings").objectStore("settings").get("verbNames"))) return;
+  await save({ put: verbRenames(S.things, S.logs), settings: { verbNames: true } }, { touch: false });
+}
+
 // The jar says which rules are allowed; tasks built without one are checked as vehicle tasks, which is what the schedule editor makes.
 function makeTask(t, jar = "vehicles") {
   const name = cleanText(t.name, 80);
@@ -361,7 +407,7 @@ const readingKey = (r) => [r.thingId, r.date, r.hours, r.odometer, r.oldValue].j
 // Stores: things (tasks embedded), logs (maintenance), readings, fillups, settings ({ key, value }: shops, lastExport, lastChange).
 // Its own name, not the Vehicle Maintenance App's: both apps may share one web address (and so one browser storage).
 // Version 2 is a clean break (decisions.md, "Data layer"): the upgrade deletes every store it finds and creates these five empty.
-const APP_VERSION = "0.1.3"; // shown in Settings > About (spec 4.10 AC 10)
+const APP_VERSION = "0.1.4"; // shown in Settings > About (spec 4.10 AC 10)
 const DB_NAME = "pickle-it";
 const DB_VERSION = 2;
 let idb = null;
@@ -875,7 +921,7 @@ function analyzeImport(text) {
       const tid = idc(r, "task_id"), tkey = `${fv ? fv.rec.id : rid || jar + "|" + nameKey(rname)}|${tid}`;
       if (tid && taskSeen.has(tkey)) return bad(r, `Task “${shown(text1(r, "task"))}” is already listed on line ${taskSeen.get(tkey)}.`);
       // A blank reminder gets the capped default (Due.defaultRemind, 4.20 AC 5); a value that is there is never changed, even above Every (4.20 AC 13).
-      const res = makeTask({ id: tid, name: text1(r, "task"), time, active, default: dflt === undefined ? null : dflt,
+      const res = makeTask({ id: tid, name: verbName(rowJar, tid, text1(r, "task")), time, active, default: dflt === undefined ? null : dflt,
         miles: mi.v != null ? { every: mi.v, remind: mr.v ?? Due.defaultRemind("miles", mi.v) } : null,
         hours: ho.v != null ? { every: ho.v, remind: hr.v ?? Due.defaultRemind("hours", ho.v) } : null }, rowJar);
       if (res.error) return bad(r, `Task: ${res.error}.`);
@@ -910,7 +956,7 @@ function analyzeImport(text) {
       const vk = [rid || jar + "|" + nameKey(rname), d.v, o.v, h.v, lower(shop)].join("|");
       if (!visitKeys.has(vk)) visitKeys.set(vk, "~" + visitKeys.size);
       const taskId = idc(r, "task_id");
-      const res = makeLog({ id: idc(r, "entry_id"), thingId: "", date: d.v, odometer: o.v, hours: h.v, shop, taskId: taskId || "?", taskName: text1(r, "task"),
+      const res = makeLog({ id: idc(r, "entry_id"), thingId: "", date: d.v, odometer: o.v, hours: h.v, shop, taskId: taskId || "?", taskName: verbName(rowJar, taskId, text1(r, "task")),
         notes: unFormula(cell(r, "notes")), visit: idc(r, "visit") || visitKeys.get(vk), status, forDue: due.v || "", createdAt: created }, rowJar, true); // meterOptional: the app saves a Done vehicle log with no reading (Pantry Done sheet, log Edit), so a backup must restore it (QA M-1)
       if (res.error) return bad(r, `Log: ${res.error}.`);
       out.logs.push({ ...base, rec: res.rec, rawTaskId: taskId });
@@ -922,6 +968,10 @@ function analyzeImport(text) {
     out.fatal = "There are no records in this file.";
   return out;
 }
+
+// A task by name, or by the name it had before it gained a verb.
+const taskByName = (tasks, name) => tasks.find((t) => lower(t.name) === lower(name))
+  || tasks.find((t) => VERB_NAMES[t.id] && lower(VERB_NAMES[t.id][0]) === lower(name) && t.name === VERB_NAMES[t.id][1]);
 
 // ---------- CSV import: what Merge or Replace would do ----------
 // Merge keeps everything on this device and adds what's new. A file thing is the same as a device thing when the ids match, or when
@@ -982,7 +1032,7 @@ function planImport(an, mode) {
     plan.inFile.tasks++;
     const have = current(v).tasks;
     // Same task_id on the same thing is the same task. A task with no id in the file is matched by name on a device thing.
-    if (have.some((it) => it.id === s.rec.id) || (!s.hadId && !newSet.has(v) && have.some((it) => lower(it.name) === lower(s.rec.name)))) { plan.dupTasks++; continue; }
+    if (have.some((it) => it.id === s.rec.id) || (!s.hadId && !newSet.has(v) && taskByName(have, s.rec.name))) { plan.dupTasks++; continue; }
     writable(v).tasks.push({ ...s.rec });
     plan.tasksAdded++;
   }
@@ -1010,7 +1060,11 @@ function planImport(an, mode) {
     if (!v) continue;
     plan.inFile.logs++;
     const rec = { ...s.rec, thingId: v.id };
-    if (!s.rawTaskId) rec.taskId = current(v).tasks.find((it) => lower(it.name) === lower(rec.taskName))?.id || "other";
+    if (!s.rawTaskId) {
+      const t = taskByName(current(v).tasks, rec.taskName);
+      rec.taskId = t?.id || "other";
+      if (t) rec.taskName = t.name;
+    }
     if (rec.visit.startsWith("~")) { if (!visits.has(rec.visit)) visits.set(rec.visit, newId("x")); rec.visit = visits.get(rec.visit); }
     // Same id = same record. Same content as one already on this device = duplicate. Two rows in the file with
     // different ids are kept, since they were separate records on the device that exported them.

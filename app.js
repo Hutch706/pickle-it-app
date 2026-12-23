@@ -431,8 +431,9 @@ function fillMaintItems() {
   const list = $("mItemsList"), keep = new Set([...list.querySelectorAll("input:checked")].map((i) => i.value));
   const v = thingById(entrySels[0].value);
   list.replaceChildren();
-  if (v && !v.tasks.length) list.append(el("div", "mempty", "This vehicle has no tasks. Use Other repairs below, or add tasks in Settings, under Assets."));
-  for (const it of v?.tasks || []) {
+  const tasks = (v?.tasks || []).filter((it) => it.active !== false); // switched-off tasks aren't offered
+  if (v && !tasks.length) list.append(el("div", "mempty", "This vehicle has no tasks switched on. Use Other repairs below, or manage tasks in Settings, under Assets."));
+  for (const it of tasks) {
     const lab = el("label"), cb = el("input");
     cb.type = "checkbox"; cb.value = it.id; cb.checked = keep.has(it.id);
     cb.addEventListener("change", updateMaintSummary);
@@ -992,7 +993,7 @@ async function boot() {
   let wipeMarked = false;
   try { wipeMarked = !!localStorage.getItem(WIPE_KEY); } catch {}
   if (wipeMarked) showFatal("Finishing the delete you started. If other Pickle It tabs are open, close them. It will finish by itself."); // the open below waits behind a pending delete
-  try { await openDB(() => showFatal("Close other Pickle It tabs to finish updating. It will finish by itself.")); await reload(); }
+  try { await openDB(() => showFatal("Close other Pickle It tabs to finish updating. It will finish by itself.")); await reload(); await addVerbs(); }
   catch (e) {
     if (e?.name === "VersionError") showFatal("This device has data from a newer version of Pickle It. Close the app fully and open it again to get that version.", "Try again", boot);
     else if (e?.name === "AbortError") showFatal("Pickle It couldn't update. Nothing was changed.", "Try again", boot);
@@ -1028,6 +1029,18 @@ async function boot() {
 }
 // The bar grows at large text; keep the page's bottom padding the same height as the bar.
 if ("ResizeObserver" in self) new ResizeObserver(() => document.documentElement.style.setProperty("--tabbar-h", document.querySelector(".tb-in").offsetHeight + "px")).observe(document.querySelector(".tb-in"));
+// The page header hides scrolling down and returns scrolling up. y is clamped so the iOS bounce at either end is not read as a turn.
+let headY = 0;
+window.addEventListener("scroll", () => {
+  const root = document.documentElement;
+  const y = Math.max(0, Math.min(window.scrollY, root.scrollHeight - root.clientHeight));
+  root.classList.toggle("hdr-float", y > 0);
+  if (y > 0 && Math.abs(y - headY) < 8) return; // finger jitter
+  const head = document.querySelector(".screen:not([hidden]) > header");
+  if (head) root.style.setProperty("--hdr-h", head.offsetHeight + "px");
+  root.classList.toggle("hdr-off", y > headY && y > (head?.offsetHeight || 0));
+  headY = y;
+}, { passive: true });
 // iOS lays the keyboard over the page without resizing it. While it is up, fit dialogs to the part still visible,
 // give the page room to scroll, and move the focused field into view.
 const vv = window.visualViewport;

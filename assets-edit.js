@@ -178,9 +178,9 @@ function renderTaskForm(box, th, m) {
   const ro = (key, text, why) => { const w = field(key, text, { readOnly: true, placeholder: "None yet" }); inputs[key].setAttribute("aria-describedby", why); return w; };
   const W = {
     everyMiles: mono("everyMiles", "Every (Miles)"), lastMiles: ro("lastMiles", "Last Completed (Miles)", "tfLastWhy"),
-    remindMiles: mono("remindMiles", "Remind (Miles)", {}, "Moves this task up to Due This Month when this many miles are left."),
+    remindMiles: mono("remindMiles", "Remind (Miles)", {}, "Moves this task up to Due This Month when this many miles are left and it's likely due within 3 months."),
     everyHours: dec("everyHours", "Every (Hours)"), lastHours: ro("lastHours", "Last Completed (Hours)", "tfLastWhy"),
-    remindHours: dec("remindHours", "Remind (Hours)", {}, "Moves this task up to Due This Month when this many hours are left."),
+    remindHours: dec("remindHours", "Remind (Hours)", {}, "Moves this task up to Due This Month when this many hours are left and it's likely due within 3 months."),
     months: mono("months", "Every (Months)"), lastDate: field("lastDate", "Last Completed (Date)", { type: "date", max: today() }),
   };
   inputs.lastMiles.value = st.lastMiles && numText(+st.lastMiles); inputs.lastHours.value = st.lastHours && numText(+st.lastHours);

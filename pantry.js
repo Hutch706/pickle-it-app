@@ -211,13 +211,14 @@ const setBusy = (b, on) => (on ? b.setAttribute("aria-disabled", "true") : b.rem
 function describeErr(inputs, input) {
   for (const i of inputs) { i.dataset.base ??= i.getAttribute("aria-describedby") || ""; const v = (i.dataset.base + (i === input ? " " + i.dataset.status : "")).trim(); v ? i.setAttribute("aria-describedby", v) : i.removeAttribute("aria-describedby"); }
 }
-const dn = { thingId: "", taskId: "", id: "", changeId: "", fk: "", spec: null, touched: false, busy: false, saved: false };
+const dn = { all: null, thingId: "", taskId: "", id: "", changeId: "", fk: "", spec: null, touched: false, busy: false, saved: false };
 function openDone(k, rowFk) {
   const cur = lookupTask(k.thingId, k.taskId);
   if (!cur) { showToast(GONE, null, true); return; }
   const spec = doneSpec(cur.thing, cur.task, cur.row), hrs = spec.field === "hours";
-  Object.assign(dn, { thingId: k.thingId, taskId: k.taskId, id: newId("m"), changeId: newId("r"), fk: rowFk, spec, touched: false, busy: false, saved: false });
+  Object.assign(dn, { all: null, thingId: k.thingId, taskId: k.taskId, id: newId("m"), changeId: newId("r"), fk: rowFk, spec, touched: false, busy: false, saved: false });
   $("dnTitle").textContent = cur.task.name; $("dnSub").textContent = cur.thing.name;
+  $("dnList").hidden = true; $("dnList").replaceChildren();
   const date = $("dnDate"), rd = $("dnRead"), hint = $("dnHint");
   date.value = date.max = today();
   $("dnReadWrap").hidden = !spec.field; $("dnReadLabel").textContent = hrs ? "Hours" : "Odometer (miles)";
@@ -229,9 +230,25 @@ function openDone(k, rowFk) {
   $("dnDialog").showModal();
   if (spec.field) { rd.focus(); rd.select(); } else date.focus();
 }
+// Done All: the Done sheet with a ticked list. One date and reading, one log per ticked task, saved together as one visit.
+function openDoneAll(g, rowFk) {
+  const found = g.map((k) => lookupTask(k.thingId, k.taskId)).filter(Boolean);
+  if (!found.length) { showToast(GONE, null, true); return; }
+  // The sheet is the first task's, preferring one that requires the reading.
+  const lead = found.find((c) => doneSpec(c.thing, c.task, c.row).required) || found[0];
+  openDone({ thingId: lead.thing.id, taskId: lead.task.id }, rowFk);
+  dn.all = found.map((c) => ({ taskId: c.task.id, id: newId("m") }));
+  $("dnTitle").textContent = "Done All";
+  const list = $("dnList"); list.hidden = false;
+  list.append(el("legend", "vh", "Tasks done"), ...found.map((c) => {
+    const lab = el("label"), cb = el("input"); cb.type = "checkbox"; cb.value = c.task.id; cb.checked = true;
+    lab.append(cb, c.task.name); return lab;
+  }));
+}
 async function saveDone(ev, confirmed = false) {
   ev.preventDefault();
   if (dn.busy) return;
+  if (dn.all) return saveDoneAll(confirmed);
   const date = $("dnDate"), rd = $("dnRead"), fail = (text, input, later = null) => {
     setMsg($("dnStatus"), text, "err"); for (const i of [date, rd]) i.removeAttribute("aria-invalid"); describeErr([date, rd], input);
     if (later) refusalLink($("dnStatus"), later, dn.spec.field === "hours" ? "hours" : "miles", doneDraft({ thingId: dn.thingId, taskId: dn.taskId, fk: dn.fk, name: $("dnTitle").textContent, date: date.value, read: rd.value })); // #13
@@ -259,9 +276,42 @@ async function saveDone(ev, confirmed = false) {
   afterSave(plan, dn.fk, cur, "Marked done: " + cur.task.name + "." + (res.change ? " Meter change recorded." : ""), { logs: [res.rec.id], ...(res.change ? { readings: [res.change.id] } : {}) });
 }
 
+async function saveDoneAll(confirmed) {
+  const date = $("dnDate"), rd = $("dnRead"), fail = (text, input) => {
+    setMsg($("dnStatus"), text, "err"); for (const i of [date, rd]) i.removeAttribute("aria-invalid"); describeErr([date, rd], input);
+    if (input) { input.setAttribute("aria-invalid", "true"); input.focus(); }
+  };
+  const ticked = new Set([...$("dnList").querySelectorAll("input:checked")].map((i) => i.value));
+  if (!ticked.size) { fail("Tick at least one task."); return; }
+  const reading = $("dnReadWrap").hidden ? null : numIn(rd.value), now = nowISO(), visit = newId("x"), logs = [], names = [];
+  let change = null, cur = null;
+  for (const t of dn.all.filter((x) => ticked.has(x.taskId))) {
+    cur = lookupTask(dn.thingId, t.taskId); // recompute now: another tab may have changed it
+    if (!cur) { fail(GONE); return; }
+    const res = pantryLog(cur.thing, cur.task, cur.row, { status: "done", date: date.value, reading, id: t.id, changeId: dn.changeId, today: today(), now, data: readingData(dn.thingId), confirmLower: confirmed });
+    if (res.error) { fail(res.error, /^(Pick|Can't save: the date)/.test(res.error) ? date : rd); return; }
+    if (res.lower) {
+      dn.busy = true; setBusy($("dnSave"), true);
+      const yes = await askMeterChange(reading, res.lower, date.value);
+      dn.busy = false; setBusy($("dnSave"), false);
+      if (!yes) { rd.focus(); rd.select(); return; }
+      return saveDoneAll(true);
+    }
+    logs.push({ ...res.rec, visit }); names.push(cur.task.name); change = change || res.change;
+  }
+  dn.busy = true; setBusy($("dnSave"), true); setMsg($("dnStatus"), ""); describeErr([date, rd], null);
+  const plan = focusPlan(dn.fk);
+  try { await commit({ put: { logs, ...(change ? { readings: [change] } : {}) } }); }
+  catch (e) { dn.busy = false; setBusy($("dnSave"), false); fail(saveErrorText(e)); $("dnSave").focus(); return; }
+  dn.busy = false; dn.saved = true; setBusy($("dnSave"), false);
+  $("dnDialog").close();
+  afterSave(plan, dn.fk, cur, "Marked done: " + (names.length === 1 ? names[0] : names.length + " tasks") + "." + (change ? " Meter change recorded." : ""),
+    { logs: logs.map((l) => l.id), ...(change ? { readings: [change.id] } : {}) });
+}
+
 // ---------- Add Reading and Log Hours (data-layer-plan B9.2) ----------
 const ar = { thingId: "", meter: "miles", fk: "", id: "", changeId: "", menu: false, busy: false, saved: false };
-const hourThings = () => S.things.filter((t) => t.active && Due.hasHourMeter(t)).sort((a, b) => JARS.findIndex(([j]) => j === a.jar) - JARS.findIndex(([j]) => j === b.jar) || cmp(nameKey(a.name), nameKey(b.name)));
+const hourThings = () => S.things.filter((t) => t.active && !S.hiddenJars.includes(t.jar) && Due.hasHourMeter(t)).sort((a, b) => JARS.findIndex(([j]) => j === a.jar) - JARS.findIndex(([j]) => j === b.jar) || cmp(nameKey(a.name), nameKey(b.name)));
 function arPickThing(id) { // the sub-line, the shared line and the "Last reading" hint follow the chosen thing
   const th = thingById(id), miles = ar.meter === "miles";
   ar.thingId = th ? th.id : "";
@@ -380,6 +430,42 @@ function addSwipe(li, b, done, skip) {
   }, true);
 }
 
+// ---------- Tasks due together ----------
+const openGroups = new Set(); // not saved: which combined rows are open, so a redraw keeps them
+// The earliest miles and the earliest date among the members; an overdue group shows its most urgent task.
+function groupDueView(g) {
+  const lead = dueView(g[0]);
+  if (lead.over) return lead;
+  const mi = g.filter((k) => k.unit === "mi" && k.left != null).map((k) => k.left), ds = g.filter((k) => k.days != null).map((k) => k.days);
+  const left = mi.length ? Math.min(...mi) : null, day = ds.length ? Math.min(...ds) : null;
+  if (left != null && left <= 0) return { parts: ["Due now"], vh: "Due now" };
+  const parts = [left != null ? amt(left, "mi") : null, day == null ? null : day === 0 ? "Today" : fmtDay(day)].filter(Boolean);
+  if (parts.length === 2) parts[0] += " /";
+  return { parts, vh: "First due " + [left != null ? "in " + words(left, "mi") : null, day != null ? longDay(day) : null].filter(Boolean).join(" or ") };
+}
+// One closed row for several tasks. It has no swipe, so one stray swipe can't log them all; each task inside still swipes.
+function groupRow(g, boxId, ns, key) {
+  const k = g[0], v = groupDueView(g), title = g.length + " tasks due together";
+  const li = el("li", "dr grp" + (v.over ? " over" : "")), d = el("details"), b = el("summary", "drb");
+  d.open = openGroups.has(key); d.addEventListener("toggle", () => openGroups[d.open ? "add" : "delete"](key));
+  const tile = el("span", "ji"); tile.append(ico(rowIcon(k)));
+  const tx = el("span", "ptx"); tx.append(el("b", null, title), el("small", null, k.thing));
+  const w = el("span", "pw");
+  if (v.over) { const bd = el("span", "badge err"); bd.setAttribute("aria-hidden", "true"); bd.append(ico("alert"), "Overdue"); w.append(bd); }
+  const vis = el("span"); vis.setAttribute("aria-hidden", "true");
+  for (const p of v.parts) vis.append(el("i", null, p));
+  w.append(vis);
+  const pb = el("span", "pbody"); pb.append(tx, w);
+  b.append(tile, pb, ico("chevd", "ic gchev")); b.dataset.fk = "row:" + ns + "grp-" + key;
+  b.setAttribute("aria-label", `${title}, ${k.thing}. ${v.vh}`);
+  const ul = el("ul", "dl");
+  for (const m of g) ul.append(pantryRow(m, boxId, ns));
+  const acts = el("div", "pacts"), all = el("button", "act pri"); all.type = "button"; all.append(ico("check"), "Done All");
+  all.addEventListener("click", () => (k.thingId ? openDoneAll(g, b.dataset.fk) : softNote("Not saved yet: sample data only.")));
+  acts.append(all); d.append(b, ul, acts); li.append(d);
+  return li;
+}
+
 // ---------- Pantry body ----------
 function pantryRow(k, boxId, ns = "") { // ns keeps ids apart when the same rows are also drawn on the jar page ("j")
   const li = el("li", "dr" + (dueView(k).over ? " over" : ""));
@@ -422,7 +508,7 @@ function pantryContext() {
     tasks: rows, boxes: v.boxes, attn: v.attn, jarDots: v.jarDots, dev,
     empty: dev ? !rows.length : !S.things.length, // spec 4.2 AC 12: the first-step prompt only when there are no things at all
     hasVehicle: S.things.some((t) => t.jar === "vehicles" && t.active),
-    hasHours: dev ? rows.some((k) => k.unit === "hr") : S.things.some((t) => t.active && Due.hasHourMeter(t)),
+    hasHours: dev ? rows.some((k) => k.unit === "hr") : hourThings().length > 0,
   };
 }
 
@@ -464,8 +550,13 @@ function boxEl(id, title, defOpen, list, ctx, o = {}) {
     d.append(el("p", "pnone" + (quiet ? " lead" : ""), quiet ? o.quietLine || CANNING_LINES[Math.floor(Date.parse(today()) / 864e5) % CANNING_LINES.length] : "Nothing here yet."));
     return d;
   }
-  const ul = el("ul", "dl");
-  for (const k of list.slice(0, limit)) ul.append(pantryRow(k, id, ns));
+  const ul = el("ul", "dl"), seen = {};
+  // Search and jar filters show every task on its own row.
+  for (const g of o.flat ? list.slice(0, limit).map((k) => [k]) : JarPage.groupDue(list.slice(0, limit))) {
+    if (g.length === 1) { ul.append(pantryRow(g[0], id, ns)); continue; }
+    const n = (seen[g[0].thingId] = (seen[g[0].thingId] || 0) + 1);
+    ul.append(groupRow(g, id, ns, ns + id + "|" + g[0].thingId + "|" + n));
+  }
   d.append(ul);
   if (o.onMore && list.length > limit) {
     const f = JarPage.cap(list, limit).footer, more = el("div", "more"), b = btn("btn2 small", `Show ${f.more} More`, () => o.onMore(id, f));
@@ -546,7 +637,7 @@ function renderPantry() {
     } else {
       const boxes = el("div", "boxes");
       for (const [id, title, open] of BOX_DEFS) {
-        const box = boxEl(id, title, open, shown[id], ctx, on ? { quiet: false, save: (v) => { pf.open[id] = v; } } : {});
+        const box = boxEl(id, title, open, shown[id], ctx, on ? { flat: true, quiet: false, save: (v) => { pf.open[id] = v; } } : {});
         if (on) box.open = JarPage.filteredBoxOpen(open, pf.q.trim() !== "", shown[id].length, box.open, pf.open[id]);
         boxes.append(box);
       }

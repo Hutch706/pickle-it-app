@@ -76,6 +76,20 @@
     return matches > 0 || saved;
   }
 
-  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck, swipeAction, filteredBoxOpen };
+  // Vehicle tasks due within 2 weeks or 500 miles of each other share one Pantry row (owner 2026-12-23). list = one box, most urgent first.
+  // Every pair in a group is close, so a chain of near neighbours can't pull far-apart tasks together. Returns arrays, each placed where its first task was.
+  const near = (a, b) => (a.days != null && b.days != null && Math.abs(a.days - b.days) <= 14)
+    || (a.unit === "mi" && b.unit === "mi" && a.left != null && b.left != null && Math.abs(a.left - b.left) <= 500);
+  function groupDue(list) {
+    const groups = [];
+    const can = (k) => k.jar === "vehicles" && !k.noDate && k.unit !== "hr" && (k.days != null || k.left != null);
+    for (const k of list) {
+      const g = can(k) && groups.find((x) => can(x[0]) && x[0].thingId === k.thingId && x.every((m) => near(m, k)));
+      if (g) g.push(k); else groups.push([k]);
+    }
+    return groups;
+  }
+
+  const api = { groupDue, JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck, swipeAction, filteredBoxOpen };
   if (req) module.exports = api; else root.JarPage = api;
 })(typeof self !== "undefined" ? self : this);

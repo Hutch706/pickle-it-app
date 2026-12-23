@@ -72,10 +72,12 @@
   const dateBox = (days) => (days < 0 ? BOXES[0] : days <= 7 ? BOXES[1] : days <= 27 ? BOXES[2] : BOXES[3]);
   const mostUrgent = (...bs) => bs.filter(Boolean).sort((a, b) => BOXES.indexOf(a) - BOXES.indexOf(b))[0] || null;
   // One meter rule's box. estDays = days to its estimated date, or null when it has none.
+  // Remind moves a task up only when it has no estimate or is likely due within 3 months (owner 2026-12-23).
+  const REMIND_DAYS = 92;
   function meterBox(left, remind, estDays) {
     if (left < 0) return BOXES[0];
     const b = estDays != null ? dateBox(estDays) : left === 0 ? BOXES[1] : left <= remind ? BOXES[2] : BOXES[3];
-    return b === BOXES[3] && left > 0 && left <= remind ? BOXES[2] : b; // within remind: never Due Later
+    return b === BOXES[3] && left > 0 && left <= remind && (estDays == null || estDays <= REMIND_DAYS) ? BOXES[2] : b;
   }
   // Box for one task from its parts: days/left/remind are the meter rule (days = estimate), timeDays the time rule.
   // The most urgent rule wins (3.4), so a far-off date with a meter at 0 left is Due This Week.
