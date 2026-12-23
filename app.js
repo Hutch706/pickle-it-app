@@ -257,7 +257,7 @@ Object.defineProperty(cardEl("veh"), "open", {
   },
 });
 // Edit Vehicles moves focus to Add a Vehicle; Save Vehicles keeps it on the same button and says nothing (AC 31h, decision 4e A).
-$("vehEd").addEventListener("click", () => { setVehEdit(!vehEdit); if (vehEdit) $("logAddVehicle").focus(); });
+$("vehEd").addEventListener("click", () => { setVehEdit(!vehEdit); if (vehEdit) $("logAddVehicle").focus({ preventScroll: true }); });
 $("vehTg").addEventListener("click", () => { const d = cardEl("veh"); d.open = !d.open; pref.set("card-veh", d.open ? "1" : "0"); });
 const setCount = (id, n, one, many) => { const c = $(id + "Cnt"); c.replaceChildren(String(n), vh(n === 1 ? " " + one : " " + many)); };
 function applyCardState() { for (const id of CARD_IDS) cardEl(id).open = pref.get("card-" + id, "1") === "1"; }

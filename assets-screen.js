@@ -4,7 +4,7 @@
    Nothing is stored: Filter, Sort, View, jar chips and search are kept in memory and reset when the person leaves Settings (AC 12).
    Editing a thing and its tasks is assets-edit.js (S3). Loaded after pantry.js (uses ico, rowIcon, dueView, liveSay) and before app.js, which calls setupAssets(), renderAssets() and resetAssets(). */
 
-const asS = { st: Assets.defaultState(), model: null, detail: null, draft: null, task: null, edit: null }; // edit: the jar card showing its Add button // task: { mode: "edit" | "add", id } while a task form is open (assets-edit.js)
+const asS = { st: Assets.defaultState(), model: null, detail: null, draft: null, task: null, edit: new Set() }; // edit: the jar cards showing their Add button // task: { mode: "edit" | "add", id } while a task form is open (assets-edit.js)
 const asVH = (t) => el("span", "vh", t);
 const asNoun = (n, tasks) => (tasks ? (n === 1 ? "task" : "tasks") : n === 1 ? "thing" : "things");
 const SORT_OPTS = [["jar", "Jar", "Groups under Vehicles, Home, Health and Finance"], ["due", "Next Due", "Overdue first, then the soonest"], ["name", "Name", "A to Z"]];
@@ -70,25 +70,36 @@ function renderAssetsControls() {
   st.jars = st.jars.filter((j) => !S.hiddenJars.includes(j)); // a jar switched off has no filter chip, so it must not stay filtered
 }
 // One card per jar (Things view, Jar sort): the heading, the pencil that shows Add (as on the Vehicles card), then the rows. An empty jar shows Add without the pencil. A hidden jar gets no Add.
+// Home's Add is "Add a Task" once it holds something (owner, 2026-12-23): pick what it is for, or add another home or appliance from the same sheet.
 function asJarCard(jar, items) {
-  const hidden = S.hiddenJars.includes(jar), edit = !hidden && (!items.length || asS.edit === jar);
-  const sec = el("section", "box sc open jarsec"), head = el("div", "shh"), h2 = el("h2", "shT", asJarName(jar));
-  sec.dataset.jarCard = jar; head.append(h2);
-  if (items.length && !hidden) {
-    const ed = btn("iconbtn ed" + (edit ? " on" : ""), null, () => {
-      asS.edit = edit ? null : jar; renderAssetsList();
-      $("asBody").querySelector(`[data-jar-card="${jar}"] ${edit ? ".ed" : ".add"}`).focus();
-    });
-    ed.setAttribute("aria-label", `${edit ? "Save" : "Edit"} ${asJarName(jar)}`); ed.append(ico(edit ? "check" : "pencil")); head.append(ed);
-  }
-  sec.append(head);
-  if (edit) {
-    const row = el("div", "vadd"), add = btn("btn2 add", JarPage.ADD_LABEL[jar], (ev) => openSetup({ jar, opener: ev.currentTarget }));
+  const hidden = S.hiddenJars.includes(jar), sec = el("section", "box sc open jarsec"), head = el("div", "shh"), h2 = el("h2", "shT", asJarName(jar));
+  sec.dataset.jarCard = jar; head.append(h2); sec.append(head);
+  if (!hidden) {
+    const forTask = jar === "home" && items.length > 0;
+    const row = el("div", "vadd"), add = btn("btn2 add", forTask ? "Add a Task" : JarPage.ADD_LABEL[jar], (ev) => (forTask ? openAssetsPick(ev.currentTarget) : openSetup({ jar, opener: ev.currentTarget })));
     add.prepend(ico("plus")); add.dataset.add = jar; row.append(add); sec.append(row);
+    if (items.length) {
+      const ed = btn("iconbtn ed", null, () => { asS.edit.has(jar) ? asS.edit.delete(jar) : asS.edit.add(jar); show(); if (asS.edit.has(jar)) add.focus({ preventScroll: true }); });
+      // Changed in place, never redrawn: a redraw with a new focused button can move the page under the finger on a phone.
+      const show = () => {
+        const on = asS.edit.has(jar); row.hidden = !on; ed.classList.toggle("on", on);
+        ed.setAttribute("aria-label", `${on ? "Save" : "Edit"} ${asJarName(jar)}`); ed.replaceChildren(ico(on ? "check" : "pencil"));
+      };
+      show(); head.append(ed);
+    }
   }
   if (items.length) { const l = el("div", "list"); for (const t of items) l.append(asThingRow(t, false)); sec.append(l); }
   return sec;
 }
+// Which home or appliance is the new task for? Picking one opens its Add Custom Task form.
+function openAssetsPick(opener) {
+  const d = $("asPickDlg"), pick = (run) => () => { d.close(); run(); };
+  const things = asS.model.things.filter((t) => t.jar === "home" && t.active);
+  $("asPickList").replaceChildren(...things.map((t) => btn("btn2 wide", t.name, pick(() => { openAssetsDetail(t.id); asOpenTask("add"); }))));
+  $("asPickNew").onclick = pick(() => openSetup({ jar: "home", opener }));
+  d.showModal();
+}
+
 function renderAssetsList() {
   const st = asS.st, m = asS.model, res = Assets.run(m, st), tasks = st.view === "tasks", body = $("asBody");
   $("asStatus").textContent = Assets.statusLine(res, st);
@@ -166,9 +177,9 @@ function renderAssetsNow() {
   renderAssetsControls(); renderAssetsList();
 }
 function resetAssets() { // leaving Settings: nothing is remembered (AC 12)
-  asS.st = Assets.defaultState(); asS.edit = null; asS.detail = null; asS.task = null; asS.draft = null; asS.model = null; rdReset();
+  asS.st = Assets.defaultState(); asS.edit.clear(); asS.detail = null; asS.task = null; asS.draft = null; asS.model = null; rdReset();
   $("asSearch").value = "";
-  for (const id of ["asFilterDlg", "asSortDlg"]) if ($(id).open) $(id).close();
+  for (const id of ["asFilterDlg", "asSortDlg", "asPickDlg"]) if ($(id).open) $(id).close();
   showAssetsChrome(true);
 }
 function showAssetsChrome(on) { $("setHead").hidden = $("setTabs").hidden = !on; }
@@ -246,6 +257,7 @@ function setupAssets() {
   $("asFApply").addEventListener("click", applyAssetsFilter);
   $("asFilterX").addEventListener("click", () => fd.close());
   $("asSortX").addEventListener("click", () => sd.close());
+  $("asPickX").addEventListener("click", () => $("asPickDlg").close());
   for (const [d, opener] of [[fd, "asFilterBtn"], [sd, "asSortBtn"]]) {
     let downOut = false; // close only when the press AND the release are on the dim area: a drag out of the sheet keeps it (and the draft)
     d.addEventListener("pointerdown", (ev) => { downOut = ev.target === d; });
