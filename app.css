@@ -1041,3 +1041,6 @@ section.sc { container-type: inline-size; }
 .kb dialog.mdlg { top: var(--vv-top); bottom: calc(100% - var(--vv-top) - var(--vv-h)); max-height: calc(var(--vv-h) - 16px); }
 .kb dialog.mdlg.sheet { margin-bottom: 8px; }
 .kb dialog.setup { top: var(--vv-top); bottom: auto; height: var(--vv-h); max-height: var(--vv-h); }
+
+/* 0.1.2: an opened card scrolled into view stays clear of the status bar and the bottom jar bar */
+.box { scroll-margin-block: calc(env(safe-area-inset-top, 0px) + 8px) calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px); }

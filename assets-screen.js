@@ -70,10 +70,12 @@ function renderAssetsControls() {
   $("asFilterVal").textContent = n ? `${n} on` : "None"; $("asFilterBtn").dataset.on = String(n > 0);
   $("asSortVal").textContent = SORT_NAME[st.sort]; $("asSortBtn").dataset.on = String(st.sort !== "jar");
   const box = $("asChips");
+  st.jars = st.jars.filter((j) => !S.hiddenJars.includes(j)); // a jar switched off has no chip, so it must not stay filtered
   if (!box.children.length) for (const k of ["all", ...Assets.JAR_KEYS]) { const b = el("button", "fchip"); b.type = "button"; b.dataset.jar = k; box.append(b); }
   for (const b of box.children) {
     const k = b.dataset.jar, on = k === "all" ? !st.jars.length : st.jars.includes(k);
     asChipLabel(b, k === "all" ? "All" : asJarName(k), k === "all" ? c.all : c.jars[k]);
+    b.hidden = S.hiddenJars.includes(k);
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", `${k === "all" ? "All" : asJarName(k)}, ${k === "all" ? c.all : c.jars[k]} ${asNoun(k === "all" ? c.all : c.jars[k], tasks)}`);
   }
@@ -171,7 +173,7 @@ function openAssetsFilter() {
   const st = asS.st; asS.draft = { view: st.view, jars: [...st.jars], statuses: [...st.statuses] };
   const jars = $("asFJars"), sts = $("asFStatus");
   jars.replaceChildren(); sts.replaceChildren();
-  for (const j of Assets.JAR_KEYS) { const b = el("button", "fchip"); b.type = "button"; b.dataset.k = j; jars.append(b); }
+  for (const j of Assets.JAR_KEYS.filter((k) => !S.hiddenJars.includes(k))) { const b = el("button", "fchip"); b.type = "button"; b.dataset.k = j; jars.append(b); }
   for (const s of Assets.STATUSES) { const b = el("button", "fchip"); b.type = "button"; b.dataset.k = s; sts.append(b); }
   syncAssetsFilter();
   $("asFilterDlg").showModal();

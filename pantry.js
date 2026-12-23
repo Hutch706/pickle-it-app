@@ -457,7 +457,8 @@ function boxEl(id, title, defOpen, list, ctx, o = {}) {
   const cnt = el("span", "cnt", String(list.length)); cnt.append(vh(list.length === 1 ? " task" : " tasks"));
   const chev = ico("chevd", "ic chev"); sum.append(h, cnt, chev); d.append(sum);
   // Save only what the person does (a click or Enter/Space on the summary), never the default we set on render.
-  sum.addEventListener("click", () => setTimeout(() => pref.set("box-" + id, d.open ? "1" : "0"), 0));
+  const save = o.save || ((open) => pref.set("box-" + id, open ? "1" : "0"));
+  sum.addEventListener("click", () => setTimeout(() => save(d.open), 0));
   if (!list.length) {
     const quiet = id === "due-this-week" && (o.quiet ?? !ctx.attn);
     d.append(el("p", "pnone" + (quiet ? " lead" : ""), quiet ? o.quietLine || CANNING_LINES[Math.floor(Date.parse(today()) / 864e5) % CANNING_LINES.length] : "Nothing here yet."));
@@ -490,7 +491,7 @@ function redrawKeeping(body, draw) {
   byKey(focusKey)?.focus({ preventScroll: true });
 }
 
-const pf = { q: "", jars: [] }; // #7: not saved
+const pf = { q: "", jars: [], open: {} }; // #7: not saved. open: boxes tapped while filtering
 function renderPantryChips(tasks) {
   const box = $("pChips"), keys = ["all", ...JARS.map(([j]) => j).filter((j) => !S.hiddenJars.includes(j))];
   if ([...box.children].map((b) => b.dataset.jar).join() !== keys.join()) {
@@ -505,13 +506,21 @@ function renderPantryChips(tasks) {
 }
 function clearPantryFilter() { pf.q = ""; pf.jars = []; $("pSearch").value = ""; renderPantry(); $("pSearch").focus(); }
 document.addEventListener("DOMContentLoaded", function pantryFilterEvents() {
-  $("pSearch").addEventListener("input", () => { pf.q = $("pSearch").value; renderPantry(); });
+  $("pSearch").addEventListener("input", () => { pf.q = $("pSearch").value; pf.open = {}; renderPantry(); });
   $("pChips").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-jar]"); if (!b) return;
     pf.jars = b.dataset.jar === "all" ? [] : Assets.toggled(pf.jars, b.dataset.jar);
+    pf.open = {};
     renderPantry();
   });
 });
+
+// 0.1.2: a card the person opens scrolls into view. "nearest" shows all of a short card, and puts a tall card's header at the top.
+// Capture phase: the Shops card replaces its header on the same click.
+document.addEventListener("click", (ev) => {
+  const head = ev.target.closest(".box > summary, .box.sc .tg"), card = head && head.closest(".box");
+  if (card) setTimeout(() => { if (card.open || card.classList.contains("open")) card.scrollIntoView({ block: "nearest", behavior: smooth() }); }, 0);
+}, true);
 
 function renderPantry() {
   const ctx = pantryContext(), body = $("pantryBody");
@@ -537,8 +546,8 @@ function renderPantry() {
     } else {
       const boxes = el("div", "boxes");
       for (const [id, title, open] of BOX_DEFS) {
-        const box = boxEl(id, title, open, shown[id], ctx, on ? { quiet: false } : {});
-        if (on && shown[id].length) box.open = true;
+        const box = boxEl(id, title, open, shown[id], ctx, on ? { quiet: false, save: (v) => { pf.open[id] = v; } } : {});
+        if (on) box.open = JarPage.filteredBoxOpen(open, pf.q.trim() !== "", shown[id].length, box.open, pf.open[id]);
         boxes.append(box);
       }
       body.append(boxes);

@@ -68,6 +68,14 @@
     return dx > 0 ? "done" : "skip";
   }
 
-  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck, swipeAction };
+  // Is a Pantry box open while filtering? tapped: what the person did since the filter last changed (not saved).
+  // A text search opens every box with matches; jar chips alone leave Month and Later (defOpen false) closed.
+  function filteredBoxOpen(defOpen, searching, matches, saved, tapped) {
+    if (tapped !== undefined) return tapped;
+    if (!searching && !defOpen) return false;
+    return matches > 0 || saved;
+  }
+
+  const api = { JARS, NAME, ADD_LABEL, FIRST, STEP, FINANCE_LINE, MPG_FIRST, vehicleOrder, mpgCap, tasksCount, attnText, boxesFor, wittyShown, wittyLine, cap, thingsFor, thingMeta, shopNameCheck, swipeAction, filteredBoxOpen };
   if (req) module.exports = api; else root.JarPage = api;
 })(typeof self !== "undefined" ? self : this);
