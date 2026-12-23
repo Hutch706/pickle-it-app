@@ -352,7 +352,8 @@ function makeReading(r, jar = "vehicles") {
   const createdAt = r.createdAt || nowISO();
   return { rec: { id: cleanText(r.id, 60) || newId("r"), thingId: r.thingId, date: r.date, hours, odometer, oldValue, createdAt, updatedAt: r.updatedAt || createdAt } };
 }
-const fillupKey = (f) => `${f.thingId}|${f.date}|${f.odometer}`;
+// An odometer-only reading (no gallons) is not the same record as a fill-up at that number.
+const fillupKey = (f) => `${f.thingId}|${f.date}|${f.odometer}|${f.units == null ? "reading" : "fill"}`;
 const logKey = (s) => [s.thingId, s.date, s.odometer, s.taskId, lower(s.taskName), s.notes, s.status, s.hours].join("|");
 const readingKey = (r) => [r.thingId, r.date, r.hours, r.odometer, r.oldValue].join("|");
 
@@ -360,7 +361,7 @@ const readingKey = (r) => [r.thingId, r.date, r.hours, r.odometer, r.oldValue].j
 // Stores: things (tasks embedded), logs (maintenance), readings, fillups, settings ({ key, value }: shops, lastExport, lastChange).
 // Its own name, not the Vehicle Maintenance App's: both apps may share one web address (and so one browser storage).
 // Version 2 is a clean break (decisions.md, "Data layer"): the upgrade deletes every store it finds and creates these five empty.
-const APP_VERSION = "0.1.2"; // shown in Settings > About (spec 4.10 AC 10)
+const APP_VERSION = "0.1.3"; // shown in Settings > About (spec 4.10 AC 10)
 const DB_NAME = "pickle-it";
 const DB_VERSION = 2;
 let idb = null;

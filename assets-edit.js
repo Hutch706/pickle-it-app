@@ -117,7 +117,8 @@ async function asDeleteThing(id) {
   const back = () => asFocusSel('[data-act="delete"]');
   if (!(await askDialog({ title: `Delete ${th.name}?`, body: `${parts ? `This also deletes its ${parts}. ` : ""}It can't be undone. If you might want them later, export a backup first.`, ok: "Continue", danger: true }))) return back();
   if (!(await askDialog({ title: "Are you sure?", body: `${th.name} will be gone for good.`, ok: "Delete Thing", danger: true }))) return back();
-  try { await commit({ del: { things: [id], fillups: f.map((x) => x.id), logs: l.map((x) => x.id), readings: r.map((x) => x.id) } }); }
+  const ids = (xs) => xs.map((x) => x.id); // read again: another tab may have added records while the questions were open
+  try { await commit({ del: { things: [id], fillups: ids(fillupsFor(id)), logs: ids(logsFor(id)), readings: ids(readingsFor(id)) } }); }
   catch (e) { asFail(e); return back(); }
   asS.detail = null; asS.task = null; renderAssets();
   ($("asFilterBtn").offsetParent ? $("asFilterBtn") : $("tabAssets")).focus(); showToast(`Deleted ${th.name}.`);
@@ -207,6 +208,24 @@ function renderTaskForm(box, th, m) {
   ss.b.addEventListener("click", () => { st.seasonOn = !st.seasonOn; sync(); });
   seasonBox.append(ss.w, sOn, sOff);
 
+  // Starter tasks this thing doesn't have yet: picking one fills the form; nothing is saved until Save Task.
+  const spare = adding ? Starters.starterList(th.jar, th.kind, [th.type_1, th.type_2, th.type_3], { hourMeter: Due.hasHourMeter(th) })
+    .filter((s) => !th.tasks.some((k) => k.id === s.id || k.name.toLowerCase() === s.name.toLowerCase())) : [];
+  if (spare.length) {
+    const lab = el("label", null, "Start From a Starter Task"), s = el("select"); s.id = "tf-starter"; lab.htmlFor = s.id;
+    for (const x of [{ id: "", name: "None, write my own" }, ...spare]) { const o = el("option", null, x.name); o.value = x.id; s.append(o); }
+    s.addEventListener("change", () => {
+      const spec = s.value && Starters.instantiate(th.jar, th.kind, [th.type_1, th.type_2, th.type_3], { today: today(), picked: [s.value], hourMeter: Due.hasHourMeter(th) })[0];
+      const next = spec ? TaskForm.fromTask(spec, th.jar, { dueDate: spec.time && spec.time.startDate }) : TaskForm.blank(th.jar);
+      next.lastDate = next._o.lastDate = ""; // never done yet: keep the library start date, claim no completion
+      next.active = true; // a new task has no Active switch, so a library "paused" must not save it switched off unseen
+      Object.assign(st, next);
+      for (const k of Object.keys(inputs)) { inputs[k].value = st[k] ?? ""; clearErr(k); }
+      sFrom.querySelector("select").value = st.from; sTo.querySelector("select").value = st.to;
+      sync();
+    });
+    lab.append(s); card.append(lab);
+  }
   card.append(nameF, byBox, grid, lastWhy, monthsHint, nextF, seasonBox);
   let actSw = null;
   if (!adding) {
@@ -274,7 +293,7 @@ function renderTaskForm(box, th, m) {
       return;
     }
     const spec = v.spec;
-    if (adding) { const ids = new Set(cur.tasks.map((k) => k.id)); do spec.id = newId("i"); while (ids.has(spec.id)); } // a fresh id, unique within this thing
+    if (adding) { const ids = new Set(cur.tasks.map((k) => k.id)); while (!spec.id || ids.has(spec.id)) spec.id = newId("i"); } // a starter keeps its library number; anything else gets a fresh id
     const t = makeTask(spec, cur.jar);
     if (t.error) { setMsg(status, cap(t.error) + ".", "err"); return; }
     const tasks = adding ? [...cur.tasks, t.rec] : cur.tasks.map((k) => (k.id === t.rec.id ? t.rec : k));

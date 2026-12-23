@@ -279,7 +279,7 @@ input[aria-invalid="true"] { border-color: var(--err); }
   background: var(--display-bg); color: var(--display-fg); border-radius: 8px; padding: 10px 14px;
   font-family: var(--font-num); font-variant-numeric: tabular-nums; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 17px;
 }
-.display span:nth-child(odd) { opacity: .65; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
+.display span:nth-child(odd) { opacity: .85; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; align-self: center; }
 .display span:nth-child(even) { text-align: right; font-weight: 600; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .check { font-size: 14px; color: var(--muted); }
@@ -289,7 +289,7 @@ input[aria-invalid="true"] { border-color: var(--err); }
 
 .msel-wrap { display: grid; gap: 4px; }
 .msel-lab { font-size: 14px; font-weight: 500; color: var(--muted); }
-.msel { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.msel { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
 .msel summary { list-style: none; cursor: pointer; padding: 10px 12px; font-size: 17px; display: flex; justify-content: space-between; gap: 8px; }
 .msel summary::-webkit-details-marker { display: none; }
 .msel summary::after { content: "\25BE"; color: var(--muted); }
@@ -321,7 +321,7 @@ input[aria-invalid="true"] { border-color: var(--err); }
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart .tip { position: absolute; top: -6px; display: grid; padding: 4px 8px; border-radius: 6px; background: var(--ink); color: var(--bg);
   font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
-.chart .tip .run { color: color-mix(in srgb, var(--run) 55%, var(--bg)); font-size: 12px; font-weight: 500; }
+.chart .tip .run { color: color-mix(in srgb, var(--run) 50%, var(--bg)); font-size: 12px; font-weight: 500; }
 .chart .tip .run:empty { display: none; }
 .chart text { font-family: var(--font-num); font-size: 10px; fill: var(--muted); }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
@@ -384,7 +384,7 @@ input[aria-invalid="true"] { border-color: var(--err); }
 /* Backup screen */
 .lastexp { margin: 0; font-size: 17px; font-weight: 600; }
 .filebtn { position: relative; display: block; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 19px; color: var(--accent);
-  border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 10px; padding: 14px; cursor: pointer; }
+  border: 2px dashed color-mix(in srgb, var(--accent) 65%, var(--line)); border-radius: 10px; padding: 14px; cursor: pointer; }
 .filebtn input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pv { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--bg); }

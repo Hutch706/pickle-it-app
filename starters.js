@@ -69,6 +69,12 @@
     e(23, "Test sump pump", "house", no, { time: done(3, "month") }),
     e(24, "Roof inspection", "house", yes, { time: cal(1, "year", "04-15") }),
     e(27, "Seal deck or fence", "house", no, { time: done(2, "year") }),
+    e(116, "Lubricate garage door", "house", no, { time: done(6, "month") }),
+    e(119, "Clear window weep holes", "house", no, { time: done(1, "year") }),
+    e(120, "Test GFCI outlets and breakers", "house", yes, { time: done(1, "month") }),
+    e(121, "Exercise main water shutoff", "house", yes, { time: done(1, "year") }),
+    e(122, "Put out driveway markers", "house", no, { time: cal(1, "year", "10-15") }),
+    e(123, "Pump the septic tank", "house", no, { time: done(3, "year") }),
 
     // ---- Home: HVAC (three type slots; a heat pump in either slot keeps both tune-ups) ----
     e(1, "Check or change HVAC filter", "hvac", yes, { time: done(3, "month") }),
@@ -78,8 +84,12 @@
       [{ type_1: ["gas", "electric", "heat-pump", "oil"] }, { type_2: ["heat-pump"] }]),
     e(21, "Clean ductwork", "hvac", yes, { time: done(3, "year") }, [{ type_3: ["ducted"] }]),
 
+    e(118, "Clean AC condensate drain", "hvac", yes, { time: cal(1, "year", "04-01") },
+      [{ type_2: ["central", "heat-pump", "mini-split"] }, { type_1: ["heat-pump"] }]),
+
     // ---- Home: appliances ----
     e(8, "Flush water heater", "water-heater", yes, { time: done(1, "year") }),
+    e(117, "Test water heater relief valve", "water-heater", yes, { time: done(1, "year") }),
     e(19, "Run a washer clean cycle", "washer", yes, { time: done(1, "month") }),
     e(20, "Replace washer fill hoses", "washer", yes, { time: done(5, "year") }),
     e(11, "Clean dryer vent duct", "dryer", yes, { time: done(1, "year") }),

@@ -865,7 +865,7 @@ async function runImport(mode) {
   setMsg(st, `${mode === "replace" ? "Replaced. Loaded" : "Merged. Added"} ${added || "nothing new"}.${skipped ? ` Skipped ${skipped}.` : ""} `, "ok");
   const hid = JARS.filter(([j]) => S.hiddenJars.includes(j) && plan.newThings.some((t) => t.jar === j)).map(([, n]) => n);
   if (hid.length) st.append(`${andList(hid)} ${hid.length > 1 ? "are" : "is"} hidden, so ${hid.length > 1 ? "those jars' things" : "these"} won't show until you show ${hid.length > 1 ? "them" : "it"} in App Settings. `);
-  const go = el("a", null, "Go to Log"); go.href = "#log";
+  const go = el("a", null, "Go to the Pantry"); go.href = "#pantry";
   st.append(go);
 }
 
