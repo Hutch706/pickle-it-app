@@ -407,7 +407,7 @@ const readingKey = (r) => [r.thingId, r.date, r.hours, r.odometer, r.oldValue].j
 // Stores: things (tasks embedded), logs (maintenance), readings, fillups, settings ({ key, value }: shops, lastExport, lastChange).
 // Its own name, not the Vehicle Maintenance App's: both apps may share one web address (and so one browser storage).
 // Version 2 is a clean break (decisions.md, "Data layer"): the upgrade deletes every store it finds and creates these five empty.
-const APP_VERSION = "0.1.6"; // shown in Settings > About (spec 4.10 AC 10)
+const APP_VERSION = "0.1.7"; // shown in Settings > About (spec 4.10 AC 10)
 const DB_NAME = "pickle-it";
 const DB_VERSION = 2;
 let idb = null;

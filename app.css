@@ -432,15 +432,16 @@ dialog.mdlg.sheet { margin: auto auto calc(12px + env(safe-area-inset-bottom, 0p
 /* When the labels would wrap (a narrow bar in em, so it follows text size), show the icons only. The labels stay in the page, hidden visually, so the links keep their names.
    Fits: "Vehicles" is about 4.5em wide and a link is a fifth of the bar. 24em keeps the normal bar at 320 px and 100% text. */
 @container (max-width: 24em) { .tb a > span:not(.pansq) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-.tb .jar { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.tb .jar { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .tb .pansq { overflow: hidden; width: 46px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); margin-top: -6px; }
 .tb .pan[aria-current="page"] { color: var(--accent); font-weight: 800; }
 .tb .pan:not([aria-current]) .pansq { background: var(--surface); color: var(--accent); border: 2px solid var(--accent); box-shadow: none; }
+.tb .pansq .ic { width: 28px; height: 28px; stroke-width: 1.8; }
 .tb .div { width: 1px; height: 36px; background: var(--line-strong); }
 .tb a[aria-current="page"]:not(.pan) { color: var(--accent); font-weight: 800; }
 .tb a[aria-current="page"] .jar .lid, .tb a[aria-current="page"] .jar .body { fill: var(--accent); }
 .tb a[aria-current="page"] .jar .in { stroke: var(--accent-ink); }
-.tb .dot { position: absolute; top: 4px; left: calc(50% + 8px); width: 12px; height: 12px; border-radius: 50%; background: var(--err); border: 2px solid var(--surface); }
+.tb .dot { position: absolute; top: 4px; left: calc(50% + 10px); width: 12px; height: 12px; border-radius: 50%; background: var(--err); border: 2px solid var(--surface); }
 
 .fatal .link { color: inherit; text-decoration: underline; padding: 0 12px; min-height: 44px; min-width: 44px; }
 body.blocked > main, body.blocked > .tb, body.blocked > .ptoast { display: none !important; } /* the error banner is the only thing to use */
@@ -759,8 +760,8 @@ body:has(dialog.setup[open]) { overflow: hidden; }
 .tile { overflow-wrap: anywhere; }
 .su-in .status .ic, #qtyDlg .ferr .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .su-in .ferr::before, #qtyDlg .ferr::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3z'/%3E%3Cpath d='M12 10v4M12 17.5v.01'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3z'/%3E%3Cpath d='M12 10v4M12 17.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
 .su-in .empty-hint { margin: 0; }
 /* the quantity sheet: bottom-anchored, scrolls inside, Done stays reachable (4.15 AC 5) */
 dialog.qty { max-height: calc(100dvh - 24px); }
@@ -899,7 +900,7 @@ dialog.setup:has(.su-toast:not([hidden])) .su-in { padding-bottom: calc(env(safe
 .su-in .seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
 .su-in input[aria-invalid="true"], .su-in select[aria-invalid="true"] { border: 2px solid var(--err); }
 .su-in textarea { min-height: 96px; }
-.su-in .status.err::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 4l9 16H3z'/%3E%3Cpath d='M12 10v4M12 17.5v.01'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M12 4l9 16H3z'/%3E%3Cpath d='M12 10v4M12 17.5v.01'/%3E%3C/svg%3E") center/contain no-repeat; }
+.su-in .status.err::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat; }
 .su-in .back { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); }
 .su-in .fld > label { font-size: 15px; font-weight: 600; color: var(--ink); }
 
