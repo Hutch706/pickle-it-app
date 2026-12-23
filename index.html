@@ -253,34 +253,28 @@
   <!-- ================= SETTINGS ================= -->
   <section class="screen" id="screen-settings" aria-labelledby="setTitle" hidden>
     <header id="setHead">
-      <a class="back" href="#pantry"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to the Pantry</a>
+      <a class="back" id="setBack" href="#pantry" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
       <h1 id="setTitle">Settings</h1>
+      <div class="tabs" role="tablist" aria-label="Settings sections" id="setTabs">
+        <button class="tab" role="tab" type="button" id="tabAssets" aria-selected="true" aria-controls="panelAssets" tabindex="0">Assets</button>
+        <button class="tab" role="tab" type="button" id="tabApp" aria-selected="false" aria-controls="panelApp" tabindex="-1">App Settings</button>
+      </div>
     </header>
-
-    <div class="tabs" role="tablist" aria-label="Settings sections" id="setTabs">
-      <button class="tab" role="tab" type="button" id="tabAssets" aria-selected="true" aria-controls="panelAssets" tabindex="0">Assets</button>
-      <button class="tab" role="tab" type="button" id="tabApp" aria-selected="false" aria-controls="panelApp" tabindex="-1">App Settings</button>
-    </div>
 
     <div role="tabpanel" id="panelAssets" aria-labelledby="tabAssets" tabindex="0" class="stack">
       <!-- Assets (S2, spec 4.17, mockup settings-option-c.html CF1-CF13). Filled by assets-screen.js. -->
       <div id="asMain" class="stack">
-        <div class="statusrow"><p class="hint" id="asStatus" role="status"></p><button class="btn2 small" type="button" id="asAdd" aria-haspopup="dialog" aria-label="Add a thing"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus"/></svg>Add</button></div>
-        <div class="tabs" role="radiogroup" aria-label="View" id="asView">
-          <button class="tab" type="button" role="radio" data-view="things" aria-checked="true">Things</button>
-          <button class="tab" type="button" role="radio" data-view="tasks" aria-checked="false" tabindex="-1">All Tasks</button>
-        </div>
-        <div class="stack" id="asTools">
+        <p class="hint" id="asStatus" role="status"></p>
+        <div class="astools" id="asTools">
           <div class="search">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
             <label class="vh" for="asSearch">Search assets and tasks</label>
             <input id="asSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="Search">
           </div>
           <div class="tools">
-            <button class="tool" type="button" id="asFilterBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg><span><b>Filter</b><small><span class="vh">: </span><span id="asFilterVal">None</span></small></span></button>
-            <button class="tool" type="button" id="asSortBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sort"/></svg><span><b>Sort</b><small><span class="vh">: </span><span id="asSortVal">Jar</span></small></span></button>
+            <button class="tool" type="button" id="asFilterBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg><span class="vh"><b>Filter</b><small><span class="vh">: </span><span id="asFilterVal">None</span></small></span></button>
+            <button class="tool" type="button" id="asSortBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sort"/></svg><span class="vh"><b>Sort</b><small><span class="vh">: </span><span id="asSortVal">Jar</span></small></span></button>
           </div>
-          <div class="fchips" role="group" aria-label="Show assets from" id="asChips"></div>
         </div>
         <div class="stack" id="asBody"></div>
       </div>

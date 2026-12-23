@@ -1035,6 +1035,21 @@ section.sc { container-type: inline-size; }
 .addrow input { flex: 1 1 8em; }
 .addrow .go { flex: 1 0 auto; }
 
+/* Settings header: back arrow, title and the two tabs on one line; the tabs drop to their own line only when they no longer fit. */
+#setHead { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+#setHead .back { justify-content: center; min-width: 32px; }
+#setHead .back .ic { width: 26px; height: 26px; }
+#setHead h1 { margin: 0; font-size: 23px; }
+#setTabs { margin-left: auto; grid-template-columns: auto auto; }
+#setTabs .tab { font-size: 14px; padding: 9px 8px; white-space: nowrap; }
+.astools { display: flex; gap: 8px; align-items: center; }
+.astools[hidden] { display: none; }
+.astools .search { flex: 1; min-width: 0; }
+.astools .tool { min-width: 46px; min-height: 46px; justify-content: center; }
+.astools .tool[data-on="true"] { padding: 5px; }
+.astools .tool { padding: 6px; }
+.jarsec > .list { margin: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: none; }
+
 /* Keyboard up (set by app.js): dialogs sit inside the visible area, the page gets room to scroll, the bottom bar steps aside. */
 .kb .wrap { padding-bottom: calc(var(--kb) + 32px); }
 .kb .tb { display: none; }

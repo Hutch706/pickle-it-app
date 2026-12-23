@@ -146,6 +146,7 @@ function route() {
   else if (!SCREENS.includes(s) || s === "jar") s = "pantry";
   const arrived = s !== curScreen || jar !== curJar; // a different screen or jar: the jar page starts fresh and its heading takes focus
   if (jar && arrived) resetJarPage(jar);
+  if (s === "settings" && arrived) settingsFromApp = curScreen !== null; // the back arrow returns to that page
   for (const n of SCREENS) $("screen-" + n).hidden = n !== s;
   const cur = s === "log" ? "vehicles" : s === "settings" ? "" : s === "jar" ? jar : s;
   for (const a of document.querySelectorAll("#bottomBar a")) {
@@ -171,6 +172,8 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
+let settingsFromApp = false; // false when the app opened straight on Settings: the arrow then goes to the Pantry
+$("setBack").addEventListener("click", (ev) => { if (settingsFromApp) { ev.preventDefault(); history.back(); } });
 document.addEventListener("click", (ev) => {
   const st = ev.target.closest("[data-settings-tab]");
   if (st) pref.set("settingsTab", st.dataset.settingsTab); // a link that should land on App Settings

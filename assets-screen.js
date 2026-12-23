@@ -4,7 +4,7 @@
    Nothing is stored: Filter, Sort, View, jar chips and search are kept in memory and reset when the person leaves Settings (AC 12).
    Editing a thing and its tasks is assets-edit.js (S3). Loaded after pantry.js (uses ico, rowIcon, dueView, liveSay) and before app.js, which calls setupAssets(), renderAssets() and resetAssets(). */
 
-const asS = { st: Assets.defaultState(), model: null, detail: null, draft: null, task: null }; // task: { mode: "edit" | "add", id } while a task form is open (assets-edit.js)
+const asS = { st: Assets.defaultState(), model: null, detail: null, draft: null, task: null, edit: null }; // edit: the jar card showing its Add button // task: { mode: "edit" | "add", id } while a task form is open (assets-edit.js)
 const asVH = (t) => el("span", "vh", t);
 const asNoun = (n, tasks) => (tasks ? (n === 1 ? "task" : "tasks") : n === 1 ? "thing" : "things");
 const SORT_OPTS = [["jar", "Jar", "Groups under Vehicles, Home, Health and Finance"], ["due", "Next Due", "Overdue first, then the soonest"], ["name", "Name", "A to Z"]];
@@ -64,42 +64,56 @@ function asTaskRow(r) {
 // ---------- the screen ----------
 function asChipLabel(btn, label, n) { btn.replaceChildren(label, el("span", "n", String(n))); }
 function renderAssetsControls() {
-  const st = asS.st, c = Assets.counts(asS.model, st.view), tasks = st.view === "tasks";
-  for (const b of $("asView").children) { const on = b.dataset.view === st.view; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; }
-  const n = Assets.filterCount(st);
+  const st = asS.st, n = Assets.filterCount(st);
   $("asFilterVal").textContent = n ? `${n} on` : "None"; $("asFilterBtn").dataset.on = String(n > 0);
   $("asSortVal").textContent = SORT_NAME[st.sort]; $("asSortBtn").dataset.on = String(st.sort !== "jar");
-  const box = $("asChips");
-  st.jars = st.jars.filter((j) => !S.hiddenJars.includes(j)); // a jar switched off has no chip, so it must not stay filtered
-  if (!box.children.length) for (const k of ["all", ...Assets.JAR_KEYS]) { const b = el("button", "fchip"); b.type = "button"; b.dataset.jar = k; box.append(b); }
-  for (const b of box.children) {
-    const k = b.dataset.jar, on = k === "all" ? !st.jars.length : st.jars.includes(k);
-    asChipLabel(b, k === "all" ? "All" : asJarName(k), k === "all" ? c.all : c.jars[k]);
-    b.hidden = S.hiddenJars.includes(k);
-    b.setAttribute("aria-pressed", String(on));
-    b.setAttribute("aria-label", `${k === "all" ? "All" : asJarName(k)}, ${k === "all" ? c.all : c.jars[k]} ${asNoun(k === "all" ? c.all : c.jars[k], tasks)}`);
+  st.jars = st.jars.filter((j) => !S.hiddenJars.includes(j)); // a jar switched off has no filter chip, so it must not stay filtered
+}
+// One card per jar (Things view, Jar sort): the heading, the pencil that shows Add (as on the Vehicles card), then the rows. An empty jar shows Add without the pencil. A hidden jar gets no Add.
+function asJarCard(jar, items) {
+  const hidden = S.hiddenJars.includes(jar), edit = !hidden && (!items.length || asS.edit === jar);
+  const sec = el("section", "box sc open jarsec"), head = el("div", "shh"), h2 = el("h2", "shT", asJarName(jar));
+  sec.dataset.jarCard = jar; head.append(h2);
+  if (items.length && !hidden) {
+    const ed = btn("iconbtn ed" + (edit ? " on" : ""), null, () => {
+      asS.edit = edit ? null : jar; renderAssetsList();
+      $("asBody").querySelector(`[data-jar-card="${jar}"] ${edit ? ".ed" : ".add"}`).focus();
+    });
+    ed.setAttribute("aria-label", `${edit ? "Save" : "Edit"} ${asJarName(jar)}`); ed.append(ico(edit ? "check" : "pencil")); head.append(ed);
   }
+  sec.append(head);
+  if (edit) {
+    const row = el("div", "vadd"), add = btn("btn2 add", JarPage.ADD_LABEL[jar], (ev) => openSetup({ jar, opener: ev.currentTarget }));
+    add.prepend(ico("plus")); add.dataset.add = jar; row.append(add); sec.append(row);
+  }
+  if (items.length) { const l = el("div", "list"); for (const t of items) l.append(asThingRow(t, false)); sec.append(l); }
+  return sec;
 }
 function renderAssetsList() {
   const st = asS.st, m = asS.model, res = Assets.run(m, st), tasks = st.view === "tasks", body = $("asBody");
   $("asStatus").textContent = Assets.statusLine(res, st);
   body.replaceChildren();
-  $("asTools").hidden = $("asView").hidden = $("asAdd").hidden = !m.things.length;
-  if (!m.things.length) { // C4: nothing yet. One button per jar the Add flow offers (Setup.ADD_JARS), then Import.
-    const c = el("div", "card pempty"), big = ico("jar", "ic big");
-    c.append(big, el("p", "lead", "Nothing on the shelves yet."), el("p", "hint", "Assets are the things you look after. Add one and pick its tasks."));
-    for (const j of Setup.ADD_JARS) { const b = btn("btn2 wide", j.empty, (ev) => openSetup({ jar: j.key, opener: ev.currentTarget })); b.prepend(ico(suJarIcon[j.key])); b.dataset.add = j.key; c.append(b); }
+  $("asTools").hidden = !m.things.length;
+  const carded = !m.things.length || (!tasks && st.sort === "jar");
+  // Jar cards come from the matches; a jar with nothing in it at all still gets its card unless it is hidden or a search or status filter is on.
+  const cards = !carded ? [] : Assets.JAR_KEYS.map((jar) => {
+    const items = res.shown.filter((t) => t.jar === jar);
+    const empty = !S.hiddenJars.includes(jar) && !st.search.trim() && !st.statuses.length && (!st.jars.length || st.jars.includes(jar)) && !m.things.some((t) => t.jar === jar);
+    return items.length || empty ? asJarCard(jar, items) : null;
+  }).filter(Boolean);
+  if (!m.things.length) { // C4: nothing yet. The empty jar cards, then Import.
     const imp = el("a", "btn2", "Import a Backup"); imp.href = "#settings"; imp.dataset.settingsTab = "app"; imp.style.textDecoration = "none"; imp.style.textAlign = "center";
-    c.append(imp); body.append(c); return;
+    body.append(...cards, imp); return;
   }
-  if (!res.count) { // CF8
+  if (!res.count && !cards.length) { // CF8
     const c = el("div", "card pempty"), big = ico("cabinet", "ic big");
     c.append(big, el("p", "lead", `No ${asNoun(0, tasks)} match.`), el("p", "hint", `Loosen a filter and try again${st.search.trim() ? " or the search" : ""}. Not a dill in sight.`));
     const clr = btn("btn2", "Clear Filters", asClearOnScreen); clr.id = "asEmptyClear"; c.append(clr); body.append(c); return;
   }
   const rowOf = (x) => (tasks ? asTaskRow(x) : asThingRow(x, st.sort !== "jar"));
   const list = (items) => { const l = el("div", "list"); for (const x of items) l.append(rowOf(x)); return l; };
-  if (res.groups) for (const g of res.groups) body.append(el("h2", null, g.label), list(g.items)); else body.append(list(res.shown));
+  if (carded) body.append(...cards);
+  else if (res.groups) for (const g of res.groups) body.append(el("h2", null, g.label), list(g.items)); else body.append(list(res.shown));
   if (res.footer) {
     const f = res.footer, box = el("div", "cap");
     box.append(el("p", "hint", `Showing ${f.shown} of ${f.of} ${asNoun(f.of, tasks)}. Use Filter or search to narrow the list.`), btn("btn2", `Show ${f.more} More`, asShowMore));
@@ -152,7 +166,7 @@ function renderAssetsNow() {
   renderAssetsControls(); renderAssetsList();
 }
 function resetAssets() { // leaving Settings: nothing is remembered (AC 12)
-  asS.st = Assets.defaultState(); asS.detail = null; asS.task = null; asS.draft = null; asS.model = null; rdReset();
+  asS.st = Assets.defaultState(); asS.edit = null; asS.detail = null; asS.task = null; asS.draft = null; asS.model = null; rdReset();
   $("asSearch").value = "";
   for (const id of ["asFilterDlg", "asSortDlg"]) if ($(id).open) $(id).close();
   showAssetsChrome(true);
@@ -218,14 +232,7 @@ function pickAssetsSort(k) {
 function setupAssets() {
   const retry = $("asRetry");
   retry.addEventListener("click", async () => { try { await reload(); } catch {} renderAssets(); (asS.model ? $("asFilterBtn") : retry).focus(); });
-  $("asView").addEventListener("click", (ev) => { const b = ev.target.closest("[data-view]"); if (b) { Assets.setState(asS.st, { view: b.dataset.view }); renderAssetsControls(); renderAssetsList(); } });
-  roving($("asView"), "[data-view]", (b) => { Assets.setState(asS.st, { view: b.dataset.view }); renderAssetsControls(); renderAssetsList(); });
   $("asSearch").addEventListener("input", () => { Assets.setState(asS.st, { search: $("asSearch").value }); renderAssetsList(); });
-  $("asChips").addEventListener("click", (ev) => {
-    const b = ev.target.closest("[data-jar]"); if (!b) return;
-    Assets.setState(asS.st, { jars: b.dataset.jar === "all" ? [] : Assets.toggled(asS.st.jars, b.dataset.jar) });
-    renderAssetsControls(); renderAssetsList();
-  });
   $("asBody").addEventListener("click", (ev) => { const b = ev.target.closest("[data-thing]"); if (b) openAssetsDetail(b.dataset.thing); });
   $("asFilterBtn").addEventListener("click", openAssetsFilter);
   $("asSortBtn").addEventListener("click", openAssetsSort);

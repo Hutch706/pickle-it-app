@@ -66,7 +66,7 @@ function suClose(saved, { pantry = false } = {}) {
     showToast(`Added ${more ? `${saved.thing.name} and ${plural(more, "other thing")}` : saved.thing.name}: ${plural(c.on, "task")} on${c.off ? `, ${c.off} paused` : ""}.`);
     return;
   }
-  if (o && o.isConnected && o.offsetParent) o.focus(); else if ($("asAdd").offsetParent) $("asAdd").focus(); else home();
+  if (o && o.isConnected && o.offsetParent) o.focus(); else home();
 }
 
 // ---------- small pieces ----------
@@ -756,5 +756,4 @@ function setupAddFlow() {
     if (su.unwind) { su.unwind = false; const f = su.after; su.after = null; if (f) f(); return; }
     if (su.open) { if ($("qtyDlg").open) $("qtyDlg").close(""); history.pushState({ pickleSetup: 1 }, ""); suRequestClose(); }
   });
-  $("asAdd").addEventListener("click", (ev) => openSetup({ opener: ev.currentTarget }));
 }
