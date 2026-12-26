@@ -6,7 +6,7 @@
    missing from the server is skipped instead of stopping the install. */
 // Each release: set VERSION to APP_VERSION (data.js) and the ?v= in index.html (tests/release-check.mjs checks all three).
 // The ?v= keeps a new page from ever running with an older app.css or script held by this cache, the browser or a proxy.
-const VERSION = "0.1.8";
+const VERSION = "0.1.9";
 const CACHE = "pickle-it-" + VERSION;
 const FILES = [
   "./", "./index.html", "./app.css", "./theme.js", "./data.js", "./due.js", "./readings-list.js", "./starters.js", "./assets.js", "./jar-page.js", "./tasks-form.js", "./setup.js", "./setup-home.js", "./onboarding.js", "./pantry.js", "./assets-screen.js", "./assets-edit.js", "./assets-readings.js", "./log-edit.js", "./setup-screen.js", "./jar-screen.js", "./help.js", "./app.js", "./manifest.webmanifest",

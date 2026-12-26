@@ -1079,7 +1079,7 @@ section.sc { container-type: inline-size; }
 .screen { display: flex; flex-direction: column; } /* a grid row is only as tall as the header, so sticky could not travel in a grid */
 .screen > header { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 36px); z-index: 10; }
 .hdr-float .screen > header { background: var(--bg); box-shadow: 0 8px 0 var(--bg), 16px 8px 0 var(--bg), -16px 8px 0 var(--bg); } /* also covers card shadows at the sides */
-.hdr-float .screen > header::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(env(safe-area-inset-top, 0px) + 36px); background: var(--bg); }
+.hdr-float .screen > header::before { content: ""; position: absolute; left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); right: calc(-1 * max(16px, env(safe-area-inset-right, 0px))); bottom: calc(100% - 8px); height: calc(env(safe-area-inset-top, 0px) + 44px); background: var(--bg); z-index: -1; } /* out into the page gutters; z-index keeps it behind the header's text */
 .hdr-off .screen > header:not(:has(:is(a, button):focus-visible, .menu:not([hidden]))) { transform: translateY(calc(-100% - env(safe-area-inset-top, 0px) - 44px)); visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) { .hdr-float .screen > header { transition: transform .2s, visibility .2s; } }
 .hdr-float:not(.hdr-off) :is(.histbar, #heldBack, .heldback) { top: calc(env(safe-area-inset-top, 0px) + 44px + var(--hdr-h, 0px)); } /* below the returned header, not under it */
